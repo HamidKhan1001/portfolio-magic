@@ -653,6 +653,145 @@ def build_gaming():
     pr.build()
     export('gaming')
 
+
+def bez(p0, p1, p2, p3, n=10):
+    return [tuple((1 - t) ** 3 * p0[i] + 3 * (1 - t) ** 2 * t * p1[i] + 3 * (1 - t) * t * t * p2[i] + t ** 3 * p3[i] for i in (0, 1)) for t in [k / n for k in range(n)]]
+
+def bat_outline(s=1.0):
+    P = [((0, -.55), (.08, -.75), (.14, -.8), (.17, -.65)), ((.17, -.65), (.3, -.42), (.75, -.55), (1, -.1)), ((1, -.1), (.78, -.18), (.62, -.05), (.5, .12)),
+         ((.5, .12), (.42, -.02), (.3, .05), (.22, .28)), ((.22, .28), (.16, .12), (.08, .3), (0, .62))]
+    right = []
+    for p in P: right += bez(*p)
+    pts = right + [(-x, y) for (x, y) in reversed(right[1:])]
+    return [(x * s, -y * s) for x, y in pts]
+
+# ---------------------------------------------------------------- NATURE (hiking camp under the mountains)
+def build_nature():
+    reset()
+    rnd = random.Random(11)
+    def H(x, y):
+        h = 0.0
+        for (px, py, ph, w) in [(-3.0, 1.9, 3.0, 1.1), (-.4, 2.4, 4.2, 1.2), (2.9, 2.0, 3.3, 1.1), (4.4, .6, 1.7, .9), (-4.4, .2, 1.6, .9), (1.2, 2.9, 2.6, .8), (-1.7, 2.6, 2.4, .8)]:
+            h += ph * math.exp(-(((x - px) / w) ** 2 + ((y - py) / (w * .9)) ** 2))
+        h += .12 * math.sin(1.7 * x) * math.sin(1.3 * y) + .08 * math.sin(3.1 * x + 1) * math.sin(2.7 * y)
+        h += max(0, y - .2) * .07
+        d = math.hypot(x - 0, y + 1.25); flat = smoothstep(1.3, 2.6, d)
+        return max(0.0, h) * flat + .03 * (1 - flat)
+    grass = mat('grass', (.06, .2, .06), rough=.95); forest = mat('slope', (.045, .13, .06), rough=.95)
+    rock = mat('rock', (.2, .19, .2), rough=.9); snow = mat('snow', (.9, .93, .98), rough=.6, coat=.2)
+    bm = bmesh.new(); nx, ny = 64, 40; X0, X1, Y0, Y1 = -5.2, 5.2, -3.0, 3.4
+    grid = [[bm.verts.new((X0 + (X1 - X0) * i / nx, Y0 + (Y1 - Y0) * j / ny, H(X0 + (X1 - X0) * i / nx, Y0 + (Y1 - Y0) * j / ny))) for i in range(nx + 1)] for j in range(ny + 1)]
+    for j in range(ny):
+        for i in range(nx):
+            f = bm.faces.new((grid[j][i], grid[j][i + 1], grid[j + 1][i + 1], grid[j + 1][i]))
+            hz = sum(v.co.z for v in f.verts) / 4
+            f.material_index = 0 if hz < .35 else (1 if hz < .95 else (2 if hz < 2.7 else 3))
+            f.smooth = False
+    # skirt so the terrain reads as a diorama slab
+    obj_from_bm('terrain', bm, [grass, forest, rock, snow], False)
+    base = B('diorama_base', mat('soil', (.05, .035, .025), rough=1), 0, 1, False, False); base.cube((10.4, 6.4, .4), (0, .2, -.2)); base.build()
+    fol = B('pine_foliage', mat('pine', (.03, .17, .07), rough=.9), 0, 1, False, False)
+    trk = B('pine_trunk', mat('bark', (.1, .055, .03), rough=.95), 0, 1, False, False)
+    placed = 0
+    while placed < 46:
+        x, y = rnd.uniform(-4.9, 4.9), rnd.uniform(-2.8, 2.6)
+        z = H(x, y)
+        if z > 1.05 or math.hypot(x, y + 1.25) < 1.8: continue
+        s = rnd.uniform(.7, 1.35); placed += 1
+        trk.cyl(.045 * s, .05 * s, .28 * s, (x, y, z + .12 * s), segs=6)
+        for k, (r, hgt) in enumerate([(.34, .52), (.27, .46), (.19, .4)]):
+            fol.cyl(r * s, .0, hgt * s, (x, y, z + (.3 + k * .27) * s), segs=7)
+    fol.build(); trk.build()
+    # camp: tent, fire, seat, backpack, lantern
+    tent_m = mat('tent', (.9, .3, .04), rough=.8, emit=(.9, .25, .02), emit_s=.25); door = mat('tent_door', (.03, .02, .02), rough=.9)
+    bm = bmesh.new(); w, d, hh = .5, .55, .48
+    vs = [bm.verts.new(p) for p in [(-w, -d, 0), (w, -d, 0), (w, d, 0), (-w, d, 0), (0, -d, hh), (0, d, hh)]]
+    for q in [(0, 1, 5, 4)[::1], (3, 2, 1, 0)]: pass
+    f1 = bm.faces.new((vs[0], vs[4], vs[5], vs[3])); f2 = bm.faces.new((vs[1], vs[2], vs[5], vs[4]))
+    f3 = bm.faces.new((vs[0], vs[1], vs[4])); f4 = bm.faces.new((vs[3], vs[5], vs[2]))
+    bmesh.ops.recalc_face_normals(bm, faces=bm.faces)
+    obj_from_bm('tent_body', bm, [tent_m], False, solid=.012, loc=(-.75, -1.3, .04), rot=(0, 0, math.radians(-18)))
+    bm = bmesh.new(); vs = [bm.verts.new(p) for p in [(-.2, -.553, 0), (.2, -.553, 0), (0, -.553, .36)]]; bm.faces.new((vs[0], vs[2], vs[1]))
+    obj_from_bm('tent_door', bm, [door], False, loc=(-.75, -1.3, .045), rot=(0, 0, math.radians(-18)))
+    stones = B('fire_stones', mat('stone', (.25, .24, .24), rough=.95), .004, 2)
+    for i in range(10):
+        a = i / 10 * math.tau; stones.sphere(.055, (.45 + math.cos(a) * .2, -1.5 + math.sin(a) * .2, .05), (1, 1, .7), 10, 6)
+    stones.build()
+    logs = B('fire_logs', mat('log', (.14, .07, .035), rough=.9), .002, 2)
+    for i in range(5):
+        a = i / 5 * math.tau + .3
+        logs.cyl(.028, .03, .3, (.45 + math.cos(a) * .07, -1.5 + math.sin(a) * .07, .09), (math.radians(65) * math.sin(a), math.radians(-65) * math.cos(a), 0), 10)
+    logs.build()
+    flames = [('flame_a', (1, .45, .05), 6, .11, .42, (.45, -1.5, .3)), ('flame_b', (1, .7, .1), 7, .08, .32, (.5, -1.47, .26)), ('flame_c', (1, .9, .45), 9, .045, .22, (.42, -1.53, .22))]
+    for nm, col, es, r, hgt, loc in flames:
+        fb = B(nm, mat(nm, col, rough=.4, emit=col, emit_s=es), 0, 1, True, False); fb.cyl(r, 0.0, hgt, loc, segs=10); fb.build()
+    seat = B('log_seat', mat('log2', (.16, .08, .04), rough=.9), .004, 2); seat.cyl(.07, .07, .55, (.3, -.78, .08), (0, math.pi / 2, math.radians(20)), 12); seat.build()
+    bp = B('backpack', mat('backpack', (.7, .12, .06), rough=.7), .015, 3); bp.cube((.22, .13, .34), (-1.35, -1.75, .2), (0, 0, .4)); bp.cube((.18, .06, .14), (-1.38, -1.84, .12), (0, 0, .4)); bp.build()
+    bp2 = B('backpack_trim', mat('backpack_dark', (.05, .05, .05), rough=.8), .004, 2); bp2.cube((.04, .14, .3), (-1.27, -1.7, .2), (0, 0, .4)); bp2.cyl(.01, .01, .7, (-1.55, -1.6, .35), (math.radians(14), 0, 0), 8); bp2.build()
+    lan = B('lantern', mat('lantern_glow', (1, .75, .3), rough=.3, emit=(1, .65, .2), emit_s=5), .002, 2); lan.cyl(.03, .03, .08, (1.0, -1.35, .08), segs=12); lan.build()
+    lc = B('lantern_cap', mat('lantern_metal', (.05, .05, .05), metal=1, rough=.4), .002, 2); lc.cyl(.034, .034, .012, (1.0, -1.35, .13), segs=12); lc.cyl(.034, .034, .012, (1.0, -1.35, .035), segs=12); lc.build()
+    export('nature')
+
+# ---------------------------------------------------------------- EARTH / SOCIAL WORK (globe, sapling, watering can)
+def earth_image(w=512, h=256):
+    img = bpy.data.images.new('earth_tex', w, h); px = []
+    def n(x, y, z): return (math.sin(x * 3.3 + 1.3) * math.sin(y * 3.1 - .7) + math.sin(y * 5.1 + z * 3.9) * .7 + math.sin(z * 5.3 - x * 4.1) * .5 + math.sin(x * 9.1 + y * 8.3 + z * 2) * .25 + math.sin(y * 13.0 - x * 11.0) * .1)
+    for j in range(h):
+        v = 1 - j / h; lat = (v - .5) * math.pi
+        for i in range(w):
+            lon = i / w * math.tau
+            x, y, z = math.cos(lat) * math.cos(lon), math.cos(lat) * math.sin(lon), math.sin(lat)
+            val = n(x, y, z)
+            if abs(lat) > 1.25: px += [.92, .95, 1, 1]
+            elif val > .55: px += [.1 + .12 * (val - .55), .38 + .1 * math.sin(val * 6), .09, 1]
+            elif val > .48: px += [.7, .6, .35, 1]
+            else: px += [.02, .13 + .06 * val, .42 + .1 * val, 1]
+    img.pixels.foreach_set(px); img.pack(); return img
+def build_earth():
+    reset()
+    globe_m = mat('globe', (1, 1, 1), rough=.35, coat=.5, coat_rough=.1, image=earth_image())
+    bm = bmesh.new(); bmesh.ops.create_uvsphere(bm, u_segments=96, v_segments=48, radius=.5)
+    for f in bm.faces: f.smooth = True
+    g = obj_from_bm('globe', bm, [globe_m], True, loc=(0, 0, .78))
+    stand = B('globe_stand', mat('globe_brass', (.8, .6, .25), metal=1, rough=.3), .003, 3)
+    stand.torus(.54, .01, (0, 0, .78), (math.radians(23 + 90), 0, 0), 96, 10); stand.cyl(.16, .2, .05, (0, 0, .025), segs=40); stand.cyl(.025, .025, .3, (0, 0, .2), segs=16)
+    stand.build()
+    soil = B('sapling_mound', mat('sapling_soil', (.1, .055, .03), rough=1), 0, 1, True, False); soil.sphere(.24, (-1.0, 0, .04), (1, 1, .45), 32, 16); soil.build()
+    st = B('sapling_stem', mat('sapling_bark', (.2, .12, .06), rough=.9), .002, 2); st.cyl(.016, .008, .42, (-1.0, 0, .27), (math.radians(4), 0, 0), 10); st.build()
+    lv = B('sapling_leaves', mat('leaf', (.1, .55, .12), rough=.55, coat=.2), 0, 1, True, False)
+    for i in range(9):
+        a = i / 9 * math.tau * 1.7; zz = .32 + i * .035
+        lv.sphere(.07, (-1.0 + math.cos(a) * .08, math.sin(a) * .08, zz + .05), (1.6, .35, .8), 14, 8)
+    lv.build()
+    # fix leaf orientation: leaves are ellipsoids already facing outward
+    can_m = mat('can', (.08, .45, .35), metal=.6, rough=.35, coat=.4)
+    wc = B('watering_can', can_m, .004, 3); wc.cyl(.1, .1, .17, (1.0, 0, .1), segs=32); wc.cyl(.012, .02, .29, (1.17, 0, .205), (0, math.radians(44), 0), 14); wc.torus(.075, .01, (.88, 0, .14), (math.pi / 2, 0, 0), 28, 8); wc.cyl(.045, .028, .02, (1.275, 0, .315), (0, math.radians(44), 0), 18); wc.build()
+    drops = B('water_drops', mat('water', (.4, .7, 1), rough=.05, coat=1, trans=.0, emit=(.2, .5, 1), emit_s=.6), 0, 1, True, False)
+    for k in range(5): drops.sphere(.012, (1.3 + k * .02, (k - 2) * .02, .26 - k * .05), (1, 1, 1.4), 10, 6)
+    drops.build()
+    export('earth')
+
+# ---------------------------------------------------------------- EMBLEM (3D bat logo)
+BAT_R = [(0, .242), (.053, .311), (.071, .180), (.12, .19), (.18, .20), (.237, .196), (.29, .26), (.334, .339), (1.0, .339), (.894, .288), (.802, .207), (.728, .104), (.691, 0), (.684, -.076), (.58, -.085), (.45, -.125), (.34, -.165), (.23, -.215), (.15, -.265), (.07, -.33), (0, -.369)]
+def bat_logo_points(s=1.0):
+    pts = BAT_R + [(-x, y) for (x, y) in reversed(BAT_R[1:-1])]
+    return [(x * s, y * s) for x, y in pts]
+
+def build_emblem():
+    reset()
+    yel = mat('emblem_yellow', (.95, .75, .04), rough=.25, metal=.3, coat=.8, emit=(1, .75, .05), emit_s=1.2)
+    blk = mat('emblem_black', (.004, .004, .005), rough=.25, coat=.8, metal=.4)
+    bm = bmesh.new(); bmesh.ops.create_cone(bm, cap_ends=True, segments=96, radius1=.5, radius2=.5, depth=.04, matrix=M((0, 0, 0), (math.pi / 2, 0, 0), (1, 1, .6)))
+    for f in bm.faces: f.smooth = True
+    ring = obj_from_bm('emblem_ring', bm, [yel], True)
+    md = ring.modifiers.new('bev', 'BEVEL'); md.width = .012; md.segments = 4; md.limit_method = 'ANGLE'
+    bm = bmesh.new(); pts = bat_logo_points(.40)
+    vs = [bm.verts.new((x, -.03, z)) for x, z in pts]
+    f = bm.faces.new(vs); bmesh.ops.triangulate(bm, faces=[f], quad_method='BEAUTY', ngon_method='EAR_CLIP')
+    em = obj_from_bm('emblem_bat', bm, [blk], False, solid=.03)
+    md = em.modifiers.new('bev', 'BEVEL'); md.width = .004; md.segments = 2; md.limit_method = 'ANGLE'
+    export('emblem')
+
 # ----------------------------------------------------------------
 for k in WHICH:
     globals()['build_' + k]()

@@ -9,12 +9,14 @@
 
   const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
   const CHAPTERS = [
-    { t: .083, n: '01 / CLICK', h: 'FRAMES.', p: 'A camera in hand, a story in the frame. Light, patience and the one shot that works.' },
-    { t: .25, n: '02 / COMMIT', h: 'CODE.', p: 'Go, Python, Kubernetes. Keyboard on, world off. Shipping is the best kind of play.' },
-    { t: .417, n: '03 / PLAY', h: 'SPORT.', p: 'Football and cricket. Teamwork, timing and the discipline to show up every day.' },
-    { t: .583, n: '04 / BREAK', h: 'POOL.', p: '8 Ball Pool and snooker. Childhood evenings, a steady hand and one clean break.' },
-    { t: .75, n: '05 / PLAYER ONE', h: 'GAMING.', p: 'PUBG and long teenage nights. Winner winner, chicken dinner.' },
-    { t: .917, n: '06 / NIGHT', h: 'BATS.', p: 'Movies are my escape, and the bat-signal is the best opening scene there is.' },
+    { t: .0625, n: '01 / CLICK', h: 'FRAMES.', p: 'A camera in hand, a story in the frame. Light, patience and the one shot that works.' },
+    { t: .1875, n: '02 / COMMIT', h: 'CODE.', p: 'Go, Python, Kubernetes. Keyboard on, world off. Shipping is the best kind of play.' },
+    { t: .3125, n: '03 / PLAY', h: 'SPORT.', p: 'Football and cricket. Teamwork, timing and the discipline to show up every day.' },
+    { t: .4375, n: '04 / BREAK', h: 'POOL.', p: '8 Ball Pool and snooker. Childhood evenings, a steady hand and one clean break.' },
+    { t: .5625, n: '05 / PLAYER ONE', h: 'GAMING.', p: 'PUBG and long teenage nights. Winner winner, chicken dinner.' },
+    { t: .6875, n: '06 / WILD', h: 'HIKING.', p: 'Mountains, trails and campfire nights. I feel most myself out in nature.' },
+    { t: .8125, n: '07 / GIVE BACK', h: 'GREEN.', p: 'Social work and helping the environment. Leave every place better than you found it.' },
+    { t: .9375, n: '08 / NIGHT', h: 'BATS.', p: 'Movies are my escape, and the bat-signal is the best opening scene there is.' },
   ];
 
   let started = false, api = null;
@@ -30,9 +32,9 @@
       <div class="mg-vig"></div><div class="mg-flash"></div>
       <div class="mg-scroll"><div class="mg-spacer"></div></div>
       <div class="mg-ui">
-        <div class="mg-top"><span><b>HAMID NAEEM KHAN</b><i> — THE MAGICIAN OF COMPUTERS</i></span><button class="mg-close" type="button">BACK ✕ ESC</button></div>
+        <div class="mg-top"><span><b>HAMID NAEEM KHAN</b><i> — THE MAGICIAN OF COMPUTERS</i></span><div class="mg-top-r"><button class="mg-pill" type="button" data-think>🔒 PREMIUM</button><button class="mg-close" type="button">BACK ✕ ESC</button></div></div>
         <div class="mg-cap"><div class="n"></div><h3></h3><p></p></div>
-        <div class="mg-end"><h3>SEE YOU IN<br>THE NEXT COMMIT.</h3><button class="mg-close mg-back" type="button">BACK TO PORTFOLIO ↩</button></div>
+        <div class="mg-end"><h3>SEE YOU IN<br>THE NEXT COMMIT.</h3><div class="mg-actions"><button class="mg-pill mg-think" type="button" data-think>🔒 PREMIUM · WHAT I THINK ABOUT YOU</button><button class="mg-close mg-back" type="button">BACK TO PORTFOLIO ↩</button></div></div>
         <div class="mg-hint">SCROLL ↓</div>
         <div class="mg-bar"></div>
       </div>
@@ -94,7 +96,7 @@
       return { group, parts: byName, mats };
     };
     const MODELS = {};
-    await Promise.all(['camera', 'laptop', 'football', 'cricket', 'pool', 'gaming', 'bat'].map(async n => { MODELS[n] = await loadModel(n); }));
+    await Promise.all(['camera', 'laptop', 'football', 'cricket', 'pool', 'gaming', 'nature', 'earth', 'emblem', 'bat'].map(async n => { MODELS[n] = await loadModel(n); }));
     const sub = (m, test) => { const g = new THREE.Group(); m.group.children.filter(c => test(c.name)).forEach(c => g.add(c)); return g; };
     const V = (x, y, z) => new THREE.Vector3(x, y, z);
     const clock = new THREE.Clock();
@@ -117,13 +119,13 @@
     /* ---------- dust field along whole path ---------- */
     {
       const n = mobile ? 700 : 1800, pos = new Float32Array(n * 3);
-      for (let i = 0; i < n; i++) { pos[i * 3] = (Math.random() - .5) * 90; pos[i * 3 + 1] = (Math.random() - .3) * 40; pos[i * 3 + 2] = 20 - Math.random() * 150; }
+      for (let i = 0; i < n; i++) { pos[i * 3] = (Math.random() - .5) * 90; pos[i * 3 + 1] = (Math.random() - .3) * 40; pos[i * 3 + 2] = 20 - Math.random() * 190; }
       const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(pos, 3));
       scene.add(new THREE.Points(g, new THREE.PointsMaterial({ color: 0xE45B3B, size: .09, transparent: true, opacity: .6, depthWrite: false, blending: THREE.AdditiveBlending })));
     }
 
     /* ---------- floor grid (ties the stations together) ---------- */
-    const grid = new THREE.GridHelper(260, 26, 0xE45B3B, 0x2a1a1a); grid.position.set(0, -6, -50);
+    const grid = new THREE.GridHelper(260, 26, 0xE45B3B, 0x2a1a1a); grid.position.set(0, -6, -70);
     grid.material.transparent = true; grid.material.opacity = .16; scene.add(grid);
 
     const animators = []; // (t, dt, p) => void
@@ -158,7 +160,7 @@
     animators.push((t, dt, p) => {
       cam.rotation.y = Math.sin(t * .5) * .3 + p * 1.2; cam.position.y = Math.sin(t * .9) * .15;
       polas.children.forEach(m => { const u = m.userData; const a = u.a + t * u.s; m.position.set(Math.cos(a) * u.r, u.y + Math.sin(t + u.a) * .25, Math.sin(a) * u.r); m.lookAt(0, m.position.y, 0); });
-      const near = p < .15;
+      const near = p < .11;
       if (near && t - lastFlash > 1.7) { lastFlash = t; flashAmt = 1; }
       flashAmt *= Math.pow(.0009, dt);
       flashLight.intensity = flashAmt * 260;
@@ -202,7 +204,7 @@
       tokens.add(sp);
     });
     animators.push((t, dt, p) => {
-      if (Math.abs(p - .25) < .1 && (frame++ & 1) === 0) drawCode(t);
+      if (Math.abs(p - .1875) < .1 && (frame++ & 1) === 0) drawCode(t);
       lap.position.y = Math.sin(t * .8) * .2; lap.rotation.y = Math.sin(t * .4) * .12;
       tokens.children.forEach(s => { const u = s.userData, a = u.a + t * u.s; s.position.set(Math.cos(a) * u.r, u.y + Math.sin(t * 1.2 + u.a) * .4, Math.sin(a) * u.r - 1); });
     });
@@ -246,7 +248,7 @@
     const lim = (v) => { v.x = Math.max(-.9, Math.min(.74, v.x)); v.z = Math.max(-.34, Math.min(.34, v.z)); return v; };
     const c0 = ctr(cueBall);
     animators.push((t, dt, p) => {
-      if (Math.abs(p - .583) > .12) return;
+      if (Math.abs(p - .4375) > .1) return;
       const u = t % 7;
       let pull, cueOff = 0, off = 0, spread = 0, back = 1;
       if (u < 2.6) pull = .05 + .22 * ss(0, 2.6, u) + Math.sin(t * 5) * .004;
@@ -280,7 +282,7 @@
       const sp = textSprite(ch, col, 1.5); sp.userData = { a: i / 6 * Math.PI * 2, r: 8.5, y: -1 + (i % 3) * 1.6, s: .3 }; glyphs.add(sp);
     });
     animators.push((t, dt, p) => {
-      if (Math.abs(p - .75) > .12) return;
+      if (Math.abs(p - .5625) > .1) return;
       padG.rotation.set(-.5 + Math.sin(t * .8) * .15, t * .5, Math.sin(t * .6) * .15); padG.position.y = Math.sin(t * 1.1) * .4 + 1;
       helG.rotation.set(-.15, -t * .6, 0); helG.position.y = -.5 + Math.sin(t * 1.3 + 1) * .35;
       panG.rotation.set(-.4, 0, Math.sin(t * 2.2) * .55); panG.position.y = -.2 + Math.sin(t * 1.2 + 2) * .3;
@@ -289,28 +291,66 @@
     });
 
     /* =========================================================
+       STATION N — HIKING / NATURE  (14, -2, -98)
+       ========================================================= */
+    const N = new THREE.Group(); N.position.set(14, -2, -98); scene.add(N);
+    N.add(pl(0xff8a30, 160, 34, 1.5, 0.5, 2.2, 2.2)); N.add(pl(0x6a8cff, 60, 44, 1.6, -6, 8, 4)); N.add(pl(0xffb060, 40, 16, 1.5, 1.2, 1.6, 2.4));
+    const nm = MODELS.nature; const natG = new THREE.Group(); natG.add(nm.group); nm.group.scale.setScalar(1.15); natG.rotation.y = .12; N.add(natG);
+    const flames = ['flame_a', 'flame_b', 'flame_c'].map(k => { const m = nm.parts[k]; m.geometry.computeBoundingBox(); return { m, base: m.geometry.boundingBox.min.y, cx: (m.geometry.boundingBox.min.x + m.geometry.boundingBox.max.x) / 2 }; });
+    const fireLight = N.children[0];
+    // fireflies
+    const ffN = 60, ffPos = new Float32Array(ffN * 3), ffSeed = [];
+    for (let i = 0; i < ffN; i++) { ffSeed.push(Math.random() * 6.28); ffPos.set([(Math.random() - .5) * 10, Math.random() * 3 + .2, (Math.random() - .3) * 6], i * 3); }
+    const ffG = new THREE.BufferGeometry(); ffG.setAttribute('position', new THREE.BufferAttribute(ffPos, 3));
+    const fireflies = new THREE.Points(ffG, new THREE.PointsMaterial({ color: 0xffe070, size: .12, transparent: true, opacity: .9, depthWrite: false, blending: THREE.AdditiveBlending })); N.add(fireflies);
+    animators.push((t, dt, p) => {
+      if (Math.abs(p - .6875) > .1) return;
+      flames.forEach((f, i) => { const sy = 1 + Math.sin(t * (9 + i * 3) + i) * .22 + Math.sin(t * 23 + i * 2) * .08; f.m.scale.set(1 + Math.sin(t * 7 + i) * .1, sy, 1 + Math.cos(t * 8 + i) * .1); f.m.position.y = f.base * (1 - sy); f.m.position.x = Math.sin(t * 5 + i) * .015; f.m.position.z = Math.cos(t * 6 + i) * .015; });
+      fireLight.intensity = 150 + Math.sin(t * 17) * 25 + Math.sin(t * 31) * 15;
+      natG.rotation.y = .12 + Math.sin(t * .25) * .1;
+      const a = ffG.attributes.position.array; for (let i = 0; i < ffN; i++) { a[i * 3 + 1] += Math.sin(t * .8 + ffSeed[i]) * .004; a[i * 3] += Math.cos(t * .6 + ffSeed[i]) * .004; }
+      ffG.attributes.position.needsUpdate = true;
+    });
+
+    /* =========================================================
+       STATION E — GIVING BACK / ENVIRONMENT  (-14, 0, -118)
+       ========================================================= */
+    const E = new THREE.Group(); E.position.set(-14, 0, -118); scene.add(E);
+    E.add(pl(0x70ffb0, 110, 40, 1.6, -4, 5, 6)); E.add(pl(0x80c0ff, 90, 40, 1.6, 6, 4, 4)); E.add(pl(0xfff0c0, 60, 30, 1.7, 0, 9, -2));
+    const em = MODELS.earth, S = 4.2;
+    const take = re => Object.values(em.parts).filter(m => re.test(m.name));
+    // model coords map to three as (x, z, -y); pivotGroup re-centres meshes on a pivot so they can spin/tilt in place
+    const pivotGroup = (meshes, pv) => { const g = new THREE.Group(), inner = new THREE.Group(); g.position.set(pv[0] * S, pv[1] * S, pv[2] * S); inner.scale.setScalar(S); meshes.forEach(m => { m.position.set(-pv[0], -pv[1], -pv[2]); inner.add(m); }); g.add(inner); return g; };
+    const tiltG = new THREE.Group(); tiltG.position.set(0, .78 * S, 0); tiltG.rotation.z = -.4;
+    const globeG = pivotGroup(take(/^globe$/), [0, .78, 0]); globeG.position.set(0, 0, 0); tiltG.add(globeG);
+    const standG = pivotGroup(take(/^globe_stand$/), [0, 0, 0]);
+    const sapG = pivotGroup(take(/^sapling_/), [-1.0, .04, 0]);
+    const canG = pivotGroup(take(/^(watering_can|water_drops)$/), [1.0, .1, 0]); canG.rotation.y = Math.PI;
+    E.add(tiltG, standG, sapG, canG);
+    const leafTex = canvasTex(64, 64, (g) => { g.fillStyle = '#3be46a'; g.beginPath(); g.moveTo(8, 56); g.bezierCurveTo(4, 20, 30, 4, 58, 6); g.bezierCurveTo(58, 34, 36, 58, 8, 56); g.fill(); g.strokeStyle = '#0a5a20'; g.lineWidth = 2; g.beginPath(); g.moveTo(10, 54); g.lineTo(50, 14); g.stroke(); });
+    const leaves = []; for (let i = 0; i < (mobile ? 16 : 34); i++) { const lf = new THREE.Sprite(new THREE.SpriteMaterial({ map: leafTex, transparent: true, depthWrite: false, opacity: .9 })); lf.scale.set(.7, .7, 1); lf.userData = { x: (Math.random() - .5) * 18, z: (Math.random() - .5) * 8, s: .5 + Math.random() * .8, ph: Math.random() * 6.28 }; E.add(lf); leaves.push(lf); }
+    animators.push((t, dt, p) => {
+      if (Math.abs(p - .8125) > .1) return;
+      globeG.rotation.y = t * .35; tiltG.rotation.z = -.4 + Math.sin(t * .4) * .03;
+      sapG.scale.setScalar(.92 + Math.sin(t * .6) * .06); sapG.rotation.z = Math.sin(t * 1.3) * .05;
+      canG.rotation.z = Math.sin(t * .9) * .22 - .1; canG.position.y = .1 * S + Math.sin(t * 1.1) * .15;
+      leaves.forEach(l => { const u = l.userData; const yy = 9 - ((t * u.s + u.ph * 2) % 12); l.position.set(u.x + Math.sin(t * .8 + u.ph) * 1.2, yy - 2, u.z); l.material.rotation = t * u.s + u.ph; });
+    });
+
+    /* =========================================================
        STATION D — GOTHAM NIGHT: bat-signal + the bat  (0, 0, -60)
        ========================================================= */
-    const D = new THREE.Group(); D.position.set(0, 0, -100); scene.add(D);
+    const D = new THREE.Group(); D.position.set(0, 0, -140); scene.add(D);
     D.add(pl(0xE4C13B, 120, 50, 1.6, 0, 6, 8));
     const rim = new THREE.PointLight(0x4a6cff, 160, 50, 1.6); rim.position.set(-6, 3, -5); D.add(rim);
     const lightning = new THREE.PointLight(0xbfd4ff, 0, 160, 1.2); lightning.position.set(0, 25, -40); D.add(lightning);
-    const batPath = (g, cx, cy, s) => {
-      g.beginPath(); g.moveTo(cx, cy - .55 * s);
-      g.bezierCurveTo(cx + .08 * s, cy - .75 * s, cx + .14 * s, cy - .8 * s, cx + .17 * s, cy - .65 * s);
-      g.bezierCurveTo(cx + .3 * s, cy - .42 * s, cx + .75 * s, cy - .55 * s, cx + 1 * s, cy - .1 * s);
-      g.bezierCurveTo(cx + .78 * s, cy - .18 * s, cx + .62 * s, cy - .05 * s, cx + .5 * s, cy + .12 * s);
-      g.bezierCurveTo(cx + .42 * s, cy - .02 * s, cx + .3 * s, cy + .05 * s, cx + .22 * s, cy + .28 * s);
-      g.bezierCurveTo(cx + .16 * s, cy + .12 * s, cx + .08 * s, cy + .3 * s, cx, cy + .62 * s);
-      g.bezierCurveTo(cx - .08 * s, cy + .3 * s, cx - .16 * s, cy + .12 * s, cx - .22 * s, cy + .28 * s);
-      g.bezierCurveTo(cx - .3 * s, cy + .05 * s, cx - .42 * s, cy - .02 * s, cx - .5 * s, cy + .12 * s);
-      g.bezierCurveTo(cx - .62 * s, cy - .05 * s, cx - .78 * s, cy - .18 * s, cx - 1 * s, cy - .1 * s);
-      g.bezierCurveTo(cx - .75 * s, cy - .55 * s, cx - .3 * s, cy - .42 * s, cx - .17 * s, cy - .65 * s);
-      g.bezierCurveTo(cx - .14 * s, cy - .8 * s, cx - .08 * s, cy - .75 * s, cx, cy - .55 * s); g.closePath();
-    };
+    // same silhouette as the Blender emblem (tools/build_models.py BAT_R): pointed ears, scalloped wings
+    const BAT_R = [[0, .242], [.053, .311], [.071, .180], [.12, .19], [.18, .20], [.237, .196], [.29, .26], [.334, .339], [1.0, .339], [.894, .288], [.802, .207], [.728, .104], [.691, 0], [.684, -.076], [.58, -.085], [.45, -.125], [.34, -.165], [.23, -.215], [.15, -.265], [.07, -.33], [0, -.369]];
+    const BAT_PTS = BAT_R.concat(BAT_R.slice(1, -1).reverse().map(([x, y]) => [-x, y]));
+    const batPath = (g, cx, cy, s) => { g.beginPath(); BAT_PTS.forEach(([x, y], i) => { const px = cx + x * s, py = cy - y * s; i ? g.lineTo(px, py) : g.moveTo(px, py); }); g.closePath(); };
     const signalTex = canvasTex(512, 512, (g, w, h) => {
       const gr = g.createRadialGradient(w / 2, h / 2, 20, w / 2, h / 2, w / 2); gr.addColorStop(0, '#fff7c2'); gr.addColorStop(.7, '#f3d84a'); gr.addColorStop(1, 'rgba(243,216,74,0)');
-      g.fillStyle = gr; g.fillRect(0, 0, w, h); g.fillStyle = '#0a0a0c'; batPath(g, w / 2, h / 2, 150); g.fill();
+      g.fillStyle = gr; g.fillRect(0, 0, w, h); g.fillStyle = '#0a0a0c'; batPath(g, w / 2, h / 2 + 4, 190); g.fill();
     });
     const signal = mesh(new THREE.PlaneGeometry(26, 26), new THREE.MeshBasicMaterial({ map: signalTex, transparent: true, depthWrite: false, fog: false, blending: THREE.AdditiveBlending }), 0, 17, -44);
     D.add(signal);
@@ -329,26 +369,49 @@
       D.add(mesh(new THREE.BoxGeometry(w, h, d), mat, x, h / 2 - 6, z));
     }
     D.add(mesh(new THREE.PlaneGeometry(150, 34), std(0x07080c, { roughness: .55, metalness: .15, flatShading: false, envMapIntensity: .15 }), 0, -3.01, -22)).rotation.x = -Math.PI / 2;
-    // the bat: hero + swarm share one loaded model, wings flap via their group's rotation about the body axis
-    const makeBat = (scale) => {
-      const g = new THREE.Group();
-      const src = MODELS.bat.group.children;
-      const wingR = new THREE.Group(), wingL = new THREE.Group(); const rest = new THREE.Group();
-      src.forEach(c => { const m = c.clone(); (c.name.startsWith('wingR') ? wingR : c.name.startsWith('wingL') ? wingL : rest).add(m); });
-      g.add(rest, wingR, wingL); g.scale.setScalar(scale); g.userData = { wingR, wingL }; return g;
+    // ---- bats: wings bend with a travelling wave in the vertex shader (shoulder fixed, tips lag), body bobs against the stroke
+    const flapU = { uTime: { value: 0 } };
+    const VARIANTS = 6, wingVar = [];
+    const mkWingMat = (src, k) => {
+      const c = src.clone(); const ph = (k * 1.07).toFixed(3), fr = (7.2 + k * .9).toFixed(3);
+      c.onBeforeCompile = sh => {
+        sh.uniforms.uTime = flapU.uTime;
+        sh.vertexShader = 'uniform float uTime;\n' + sh.vertexShader.replace('#include <begin_vertex>', `#include <begin_vertex>
+          float d = abs(position.x);
+          float w = sin(uTime * ${fr} + ${ph} - d * 5.0);
+          transformed.y += w * d * d * 1.5 + 0.03 * d;
+          transformed.x -= sign(position.x) * d * d * 0.35 * (0.5 - 0.5 * w);
+          transformed.z -= d * d * 0.22 * w;`);
+      };
+      c.customProgramCacheKey = () => 'wingflap' + k; return c;
     };
-    const hero = makeBat(15); hero.position.set(0, 3.5, 4); D.add(hero);
+    for (let k = 0; k < VARIANTS; k++) wingVar.push({ memb: mkWingMat(MODELS.bat.mats.wing_membrane, k), bone: mkWingMat(MODELS.bat.mats.wing_bone, k), f: 7.2 + k * .9, ph: k * 1.07 });
+    const makeBat = (scale, k) => {
+      const g = new THREE.Group(); const rest = new THREE.Group(); const v = wingVar[k % VARIANTS];
+      MODELS.bat.group.children.forEach(c => { const m = c.clone(); if (c.name.startsWith('wing')) m.material = c.name.endsWith('membrane') ? v.memb : v.bone; (c.name.startsWith('wing') ? g : rest).add(m); });
+      g.add(rest); g.scale.setScalar(scale); g.userData = { rest, v }; g.rotation.order = 'YXZ'; return g;
+    };
+    const hero = makeBat(14, 0); hero.position.set(0, 3.5, 4); D.add(hero);
     const bats = [];
-    for (let i = 0; i < (mobile ? 12 : 26); i++) { const b = makeBat(rnd(2.4, 5)); b.userData = Object.assign(b.userData, { a: rnd(0, 7), r: rnd(9, 20), y: rnd(2, 16), s: rnd(.2, .5), f: rnd(7, 11) }); D.add(b); bats.push(b); }
+    for (let i = 0; i < (mobile ? 14 : 30); i++) { const b = makeBat(rnd(2.2, 4.6), i + 1); Object.assign(b.userData, { a: rnd(0, 7), r: rnd(10, 22), y: rnd(2, 15), s: rnd(.22, .45), dir: i % 3 ? 1 : -1 }); D.add(b); bats.push(b); }
+    // the emblem: glossy 3D bat logo hanging in the sky, lit by the signal
+    const emb = MODELS.emblem.group; const embG = new THREE.Group(); emb.scale.setScalar(15); embG.add(emb); embG.position.set(0, 10.5, -20); D.add(embG);
+    embG.add(pl(0xffd040, 220, 40, 1.4, 0, 0, 7));
     let nextBolt = 2, bolt = 0;
     animators.push((t, dt, p) => {
-      const fl = Math.sin(t * 3.2) * .55;
-      hero.userData.wingR.rotation.z = fl + .15; hero.userData.wingL.rotation.z = -fl - .15;
-      hero.position.y = 3.5 + Math.sin(t * 1.6) * .5; hero.rotation.set(Math.sin(t * .8) * .08, Math.sin(t * .4) * .35, Math.sin(t * .6) * .06);
-      bats.forEach(b => { const u = b.userData, a = u.a + t * u.s; b.position.set(Math.cos(a) * u.r, u.y + Math.sin(t * 1.3 + u.a) * 1.2, -8 + Math.sin(a) * u.r * .7); b.rotation.y = -a + Math.PI;
-        const f = Math.sin(t * u.f + u.a) * .7; u.wingR.rotation.z = f; u.wingL.rotation.z = -f; });
+      flapU.uTime.value = t;
+      const hv = hero.userData.v;
+      hero.userData.rest.position.y = -Math.sin(t * hv.f + hv.ph) * .018;
+      hero.position.set(Math.sin(t * .35) * 1.4, 3.5 + Math.sin(t * .9) * .5, 4 + Math.sin(t * .25) * 1.2);
+      hero.rotation.set(Math.sin(t * .5) * .06 + .12, Math.sin(t * .3) * .25, Math.sin(t * .4) * .1);
+      bats.forEach(b => { const u = b.userData, a = u.a + u.dir * t * u.s; const v = u.v;
+        b.position.set(Math.cos(a) * u.r, u.y + Math.sin(t * .9 + u.a) * 1.2, -8 + Math.sin(a) * u.r * .7);
+        const dx = -Math.sin(a) * u.dir, dz = Math.cos(a) * .7 * u.dir;
+        b.rotation.y = Math.atan2(dx, dz); b.rotation.z = u.dir * .4; b.rotation.x = Math.sin(t * .9 + u.a) * .12;
+        u.rest.position.y = -Math.sin(t * v.f + v.ph) * .018; });
+      embG.rotation.y = Math.sin(t * .35) * .35; embG.position.y = 10.5 + Math.sin(t * .8) * .4;
       signal.material.opacity = .9 + Math.sin(t * 2) * .1; beam.rotation.z = t * .08;
-      if (p > .8) { if (t > nextBolt) { bolt = 1; nextBolt = t + rnd(2.2, 5); } }
+      if (p > .9) { if (t > nextBolt) { bolt = 1; nextBolt = t + rnd(2.2, 5); } }
       bolt *= Math.pow(.002, dt); lightning.intensity = bolt * 1800;
     });
 
@@ -371,10 +434,16 @@
       [V(2, 3, -68), V(-8, 0, -76)],
       [V(-10, 3, -68), V(-13, .5, -78)],
       [V(-21, 2.5, -73), V(-13, .5, -78)],
-      [V(-8, 3, -90), V(0, 1, -98)],
-      [V(0, 2, -88), V(0, 1.2, -100)],
-      [V(5, 4, -91), V(0, 3, -100)],
-      [V(0, 62, -26), V(0, -6, -58)],
+      [V(-4, 3, -88), V(8, 0, -95)],
+      [V(8, 4, -87), V(14, -.8, -98)],
+      [V(22, 5, -91), V(14, .5, -99)],
+      [V(2, 4, -108), V(-8, 0, -116)],
+      [V(-10, 3, -108), V(-14, .8, -118)],
+      [V(-22, 3.5, -112), V(-14, .8, -118)],
+      [V(-8, 3, -130), V(0, 1, -138)],
+      [V(0, 2.5, -126), V(0, 2, -140)],
+      [V(5, 4.5, -130), V(0, 3.5, -140)],
+      [V(0, 90, -50), V(0, -6, -80)],
     ];
     const posCurve = new THREE.CatmullRomCurve3(stops.map(s => s[0]), false, 'catmullrom', .5);
     const lookCurve = new THREE.CatmullRomCurve3(stops.map(s => s[1]), false, 'catmullrom', .5);
@@ -404,13 +473,13 @@
       animators.forEach(f => f(t, dt, u));
       renderer.render(scene, camera);
       bar.style.transform = `scaleX(${u})`;
-      let ci = -1; CHAPTERS.forEach((c, i) => { if (Math.abs(u - c.t) < .042) ci = i; });
+      let ci = -1; CHAPTERS.forEach((c, i) => { if (Math.abs(u - c.t) < .045) ci = i; });
       if (ci !== curChap) {
         curChap = ci; cap.classList.remove('on');
         if (ci >= 0) setTimeout(() => { if (curChap === ci) { cap.querySelector('.n').textContent = CHAPTERS[ci].n; cap.querySelector('h3').textContent = CHAPTERS[ci].h; cap.querySelector('p').textContent = CHAPTERS[ci].p; cap.classList.add('on'); } }, 220);
       }
-      end.classList.toggle('on', u > .955); end.style.pointerEvents = u > .955 ? 'auto' : 'none';
-      cap.classList.toggle('on', ci >= 0 && u <= .955 && cap.querySelector('h3').textContent !== '' && curChap === ci);
+      end.classList.toggle('on', u > .975); end.style.pointerEvents = u > .975 ? 'auto' : 'none';
+      cap.classList.toggle('on', ci >= 0 && u <= .975 && cap.querySelector('h3').textContent !== '' && curChap === ci);
     };
 
     root.__three = { scene, camera, MODELS, THREE };
