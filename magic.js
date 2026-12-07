@@ -32,9 +32,9 @@
       <div class="mg-vig"></div><div class="mg-flash"></div>
       <div class="mg-scroll"><div class="mg-spacer"></div></div>
       <div class="mg-ui">
-        <div class="mg-top"><span><b>HAMID NAEEM KHAN</b><i> — THE MAGICIAN OF COMPUTERS</i></span><div class="mg-top-r"><button class="mg-pill" type="button" data-think>🔒 PREMIUM</button><button class="mg-close" type="button">BACK ✕ ESC</button></div></div>
+        <div class="mg-top"><span><b>HAMID NAEEM KHAN</b><i> — THE MAGICIAN OF COMPUTERS</i></span><div class="mg-top-r"><button class="mg-pill" type="button" data-think><span class="long">WHAT I THINK ABOUT YOU</span><span class="short">ABOUT YOU</span></button><button class="mg-close" type="button">BACK ✕ ESC</button></div></div>
         <div class="mg-cap"><div class="n"></div><h3></h3><p></p></div>
-        <div class="mg-end"><h3>SEE YOU IN<br>THE NEXT COMMIT.</h3><div class="mg-actions"><button class="mg-pill mg-think" type="button" data-think>🔒 PREMIUM · WHAT I THINK ABOUT YOU</button><button class="mg-close mg-back" type="button">BACK TO PORTFOLIO ↩</button></div></div>
+        <div class="mg-end"><h3>SEE YOU IN<br>THE NEXT COMMIT.</h3><div class="mg-actions"><button class="mg-pill mg-think" type="button" data-think>WHAT I THINK ABOUT YOU</button><button class="mg-close mg-back" type="button">BACK TO PORTFOLIO ↩</button></div></div>
         <div class="mg-hint">SCROLL ↓</div>
         <div class="mg-bar"></div>
       </div>
