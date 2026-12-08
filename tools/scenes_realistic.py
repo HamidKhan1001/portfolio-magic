@@ -371,16 +371,47 @@ def build_gaming():
     pan_pts = [(0, 0), (.095, 0), (.105, .004), (.12, .026), (.123, .033), (.121, .036), (.116, .034), (.11, .028), (.096, .01), (0, .008)]
     lathe('pan_body', pan_pts, iron, loc=(OXN, 0, 0), steps=96)
     hb2 = B('pan_handle', iron, .003, 3); hb2.cyl(.013, .009, .21, (OXN + .24, 0, .028), (0, math.pi / 2, 0), segs=24); hb2.cube((.04, .03, .008), (OXN + .126, 0, .025)); hb2.torus(.0075, .003, (OXN + .353, 0, .028), (math.pi / 2, 0, 0), 24, 8); hb2.build()
-    # ---- chicken dinner
+    # ---- roast chicken dinner (fused blobs + planar-UV skin texture)
     plate = mat('plate', (.95, .94, .9), rough=.2, coat=.9, coat_rough=.04)
     lathe('dinner_plate', [(0, .002), (.1, .002), (.12, .008), (.13, .018), (.128, .019), (.118, .011), (.1, .006), (0, .006)], plate, loc=(OXD, 0, 0), steps=72)
-    chick = mat('chicken_skin', (.32, .11, .02), rough=.4, coat=.25, coat_rough=.2); bone = mat('chicken_bone', (.9, .86, .74), rough=.5); greens = mat('garnish', (.05, .35, .06), rough=.5, coat=.3)
-    cb = B('dinner_chicken', chick, 0, 1, wn=False); cb.sphere(.5, (OXD, 0, .05), (.15, .1, .09), 48, 24); cb.sphere(.5, (OXD + .035, -.03, .068), (.07, .06, .05), 24, 14)
-    cb.sphere(.5, (OXD - .08, .07, .04), (.07, .05, .045), 24, 14); cb.sphere(.5, (OXD - .08, -.07, .04), (.07, .05, .045), 24, 14); cb.build()
-    bn = B('dinner_bones', bone, .001, 2)
-    for sy in (-1, 1): bn.cyl(.007, .007, .06, (OXD - .135, sy * .095, .045), (0, math.pi / 2, sy * -.5), segs=14); bn.sphere(.5, (OXD - .165, sy * .11, .045), (.018, .018, .016), 14, 8)
+    SKS = 256; spx = []
+    for j in range(SKS):
+        for i in range(SKS):
+            a = fbm(i / 40, j / 40, 3, 71); f = fbm(i / 6, j / 6, 2, 73)
+            k = max(0.0, min(1.0, (a - .3) * 1.6)); base = (.64 - .16 * k, .3 - .13 * k, .075 - .035 * k)
+            m = .92 + .16 * f; c = (base[0] * m, base[1] * m, base[2] * m)
+            spx += [c[0], c[1], c[2], 1.0]
+    chick = mat('chicken_skin', (1, 1, 1), rough=.42, coat=.28, coat_rough=.25, image=make_image('skin_tex', SKS, SKS, spx))
+    cbm = bmesh.new()
+    def blob(loc, scl, rot=(0, 0, 0)): bmesh.ops.create_uvsphere(cbm, u_segments=40, v_segments=24, radius=1, matrix=M(loc, rot, scl))
+    cx, z0 = OXD, .052
+    blob((cx, 0, z0), (.112, .08, .058)); blob((cx + .028, 0, z0 + .03), (.082, .06, .038)); blob((cx - .092, 0, z0 - .004), (.05, .048, .042))
+    for sy in (-1, 1):
+        blob((cx - .03, sy * .066, z0 - .002), (.062, .038, .04), (0, 0, sy * .5))
+        blob((cx - .09, sy * .1, z0 + .002), (.044, .025, .025), (0, 0, sy * .85))
+        blob((cx - .128, sy * .12, z0 + .002), (.026, .014, .014), (0, 0, sy * .85))
+        blob((cx + .055, sy * .072, z0 + .018), (.04, .016, .022), (0, 0, -sy * .4))
+    tmp = obj_from_bm('tmp_chicken', cbm, [chick]); rmm = tmp.modifiers.new('rm', 'REMESH'); rmm.mode = 'VOXEL'; rmm.voxel_size = .003; rmm.use_smooth_shade = True
+    dg = bpy.context.evaluated_depsgraph_get(); me2 = bpy.data.meshes.new_from_object(tmp.evaluated_get(dg)); bpy.data.objects.remove(tmp)
+    bm2 = bmesh.new(); bm2.from_mesh(me2); uvl = bm2.loops.layers.uv.verify()
+    for f in bm2.faces:
+        nx, ny, nz = abs(f.normal.x), abs(f.normal.y), abs(f.normal.z)
+        for l in f.loops:
+            c_ = l.vert.co; l[uvl].uv = ((c_.y * 6, c_.z * 6) if nx >= ny and nx >= nz else (c_.x * 6, c_.z * 6) if ny >= nz else (c_.x * 6, c_.y * 6))
+        f.smooth = True
+    obj_from_bm('dinner_chicken', bm2, [chick])
+    bonec = mat('chicken_bone', (.92, .88, .78), rough=.45)
+    bn = B('dinner_bones', bonec, .0006, 2)
+    for sy in (-1, 1):
+        bn.cyl(.006, .0065, .05, (cx - .165, sy * .135, z0 + .002), (0, math.pi / 2, sy * .85 * 0 + 0), segs=14) if False else None
+        d_ = Vector((-math.cos(.85), sy * math.sin(.85), 0)); p0 = Vector((cx - .135, sy * .125, z0 + .002)); p1 = p0 + d_ * .045
+        bone(bn, tuple(p0), tuple(p1), .0062, .0055, 14); bn.sphere(.0095, tuple(p1 + d_ * .004), (1, 1, 1), 14, 8); bn.sphere(.0082, tuple(p1 + d_ * .004 + Vector((0, sy * .008, .008)) * 1), (1, 1, 1), 12, 8)
     bn.build()
-    gb = B('dinner_garnish', greens, 0, 1, wn=False)
-    for i in range(7): a = i * .9; gb.sphere(.5, (OXD + .08 + math.cos(a) * .028, math.sin(a) * .09 * .5 + .01, .018 + .004 * i), (.05, .02, .008), 12, 6)
+    herb = mat('herb', (.04, .3, .05), rough=.55, coat=.2); gb = B('dinner_garnish', herb, 0, 1, wn=False)
+    for i in range(9): a = i * 2.4; gb.sphere(1, (cx + .09 + math.cos(a) * .03, -.07 + math.sin(a) * .035, .016 + .003 * i), (.022, .0095, .003), 12, 6)
     gb.build()
+    pot = mat('potato', (.78, .5, .16), rough=.55, coat=.2); pb = B('dinner_potatoes', pot, 0, 1, wn=False)
+    for k, (px_, py_) in enumerate(((.07, .075), (.1, .035), (.085, .095), (-.02, -.11), (.05, -.095))): pb.sphere(1, (cx + px_, py_, .02), (.024 + .004 * (k % 2), .018, .016), 16, 10)
+    pb.build()
+    lem = mat('lemon', (.95, .78, .08), rough=.4, coat=.5); lb = B('dinner_lemon', lem, 0, 1, wn=False); lb.sphere(1, (cx + .1, -.03, .026), (.03, .018, .02), 20, 12); lb.build()
     export('gaming')

@@ -73,7 +73,7 @@
     /* ---------- Blender model loader (tools/build_models.py -> assets/models/*.json + .bin) ---------- */
     const texLoader = new THREE.TextureLoader();
     const loadModel = async name => {
-      const [meta, buf] = await Promise.all([fetch(`assets/models/${name}.json?v=3`).then(r => r.json()), fetch(`assets/models/${name}.bin?v=3`).then(r => r.arrayBuffer())]);
+      const [meta, buf] = await Promise.all([fetch(`assets/models/${name}.json?v=5`).then(r => r.json()), fetch(`assets/models/${name}.bin?v=5`).then(r => r.arrayBuffer())]);
       const c = meta.counts; let off = 0;
       const take = (T, n) => { const a = new T(buf, off, n); off += n * 4; return a; };
       const pos = take(Float32Array, c.pos), nor = take(Float32Array, c.nor), uv = take(Float32Array, c.uv), idx = take(Uint32Array, c.idx);
@@ -313,22 +313,17 @@
     const pickG = (re) => { const g = new THREE.Group(); Object.values(gm.parts).filter(m => re.test(m.name)).forEach(m => g.add(m)); return g; };
     const mount = (inner, scale, cx) => { const h = new THREE.Group(); inner.position.set(-cx * scale, 0, 0); inner.scale.setScalar(scale); h.add(inner); return h; };
     const padG = mount(pickG(/^pad_/), 17, 0), helG = mount(pickG(/^helmet_/), 14, .4), panG = mount(pickG(/^pan_/), 9.5, -.38), dinG = mount(pickG(/^dinner_/), 12, .95);
-    padG.position.set(-4.6, 3.4, -3.2); helG.position.set(-6.4, -.2, -2.4); panG.position.set(6, -.2, -3); dinG.position.set(3.6, -2.4, 3);
+    padG.position.set(-3.4, 4.8, -3.4); helG.position.set(-8, -.4, -2.6); panG.position.set(8, -.4, -3); dinG.position.set(7.2, -.8, 2.8);
     G.add(padG, helG, panG, dinG);
     const banner = new THREE.Sprite(new THREE.SpriteMaterial({ map: canvasTex(1024, 192, (g, w, h) => { g.font = '900 96px Satoshi,Arial,sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.shadowColor = '#ffb020'; g.shadowBlur = 30; g.fillStyle = '#ffd060'; g.fillText('WINNER WINNER', w / 2, 62); g.font = '900 70px Satoshi,Arial,sans-serif'; g.fillText('CHICKEN DINNER', w / 2, 140); }), transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, fog: false }));
-    banner.scale.set(9, 1.7, 1); banner.position.set(0, 6.2, -5); G.add(banner);
-    const glyphs = new THREE.Group(); G.add(glyphs);
-    [['▲', '#3be4a0'], ['●', '#e45b3b'], ['✖', '#3b8be4'], ['■', '#e4c13b'], ['▲', '#e43bd0'], ['●', '#30d0ff']].forEach(([ch, col], i) => {
-      const sp = textSprite(ch, col, 1.5); sp.userData = { a: i / 6 * Math.PI * 2, r: 9.5, y: 1 + (i % 3) * 1.4, s: .3 }; glyphs.add(sp);
-    });
+    banner.scale.set(9, 1.7, 1); banner.position.set(0, 8.2, -6); G.add(banner);
     animators.push((t, dt, p) => {
       if (Math.abs(p - .5) > .1) return;
-      padG.rotation.set(-.5 + Math.sin(t * .8) * .15, t * .5, Math.sin(t * .6) * .15); padG.position.y = Math.sin(t * 1.1) * .35 + 3.4;
-      helG.rotation.set(-.15, -t * .6, 0); helG.position.y = -.2 + Math.sin(t * 1.3 + 1) * .3;
-      panG.rotation.set(-.4, 0, Math.sin(t * 2.2) * .55); panG.position.y = -.2 + Math.sin(t * 1.2 + 2) * .3;
-      dinG.rotation.set(-.55, t * .35, 0); dinG.position.y = -2.4 + Math.sin(t * 1.0 + 4) * .25;
-      banner.position.y = 6.2 + Math.sin(t * 1.5) * .25; banner.material.opacity = .85 + Math.sin(t * 6) * .15;
-      glyphs.children.forEach(s => { const u = s.userData, a = u.a + t * u.s; s.position.set(Math.cos(a) * u.r, u.y + Math.sin(t * 1.4 + u.a) * .5, Math.sin(a) * u.r * .6); });
+      padG.rotation.set(-.5 + Math.sin(t * .8) * .15, t * .5, Math.sin(t * .6) * .15); padG.position.y = Math.sin(t * 1.1) * .35 + 4.8;
+      helG.rotation.set(-.15, -t * .6, 0); helG.position.y = -.4 + Math.sin(t * 1.3 + 1) * .3;
+      panG.rotation.set(-.4, 0, Math.sin(t * 2.2) * .55); panG.position.y = -.4 + Math.sin(t * 1.2 + 2) * .3;
+      dinG.rotation.set(-.55, t * .35, 0); dinG.position.y = -.8 + Math.sin(t * 1.0 + 4) * .25;
+      banner.position.y = 8.2 + Math.sin(t * 1.5) * .25; banner.material.opacity = .85 + Math.sin(t * 6) * .15;
     });
 
     /* =========================================================
@@ -421,9 +416,9 @@
         sh.vertexShader = 'uniform float uTime;\n' + sh.vertexShader.replace('#include <begin_vertex>', `#include <begin_vertex>
           float d = abs(position.x);
           float w = sin(uTime * ${fr} + ${ph} - d * 5.0);
-          transformed.y += w * d * d * 1.5 + 0.03 * d;
-          transformed.x -= sign(position.x) * d * d * 0.35 * (0.5 - 0.5 * w);
-          transformed.z -= d * d * 0.22 * w;`);
+          transformed.y += w * d * d * 0.5 + 0.02 * d;
+          transformed.x -= sign(position.x) * d * d * 0.1 * (0.5 - 0.5 * w);
+          transformed.z -= d * d * 0.07 * w;`);
       };
       c.customProgramCacheKey = () => 'wingflap' + k; return c;
     };
@@ -433,23 +428,29 @@
       MODELS.bat.group.children.forEach(c => { const m = c.clone(); if (c.name.startsWith('wing')) m.material = c.name.endsWith('membrane') ? v.memb : v.bone; (c.name.startsWith('wing') ? g : rest).add(m); });
       g.add(rest); g.scale.setScalar(scale); g.userData = { rest, v }; g.rotation.order = 'YXZ'; return g;
     };
-    const hero = makeBat(14, 0); hero.position.set(0, 3.5, 4); D.add(hero);
+    const hero = makeBat(6.5, 0); hero.position.set(0, 3.5, 4); D.add(hero);
     const bats = [];
-    for (let i = 0; i < (mobile ? 14 : 30); i++) { const b = makeBat(rnd(2.2, 4.6), i + 1); Object.assign(b.userData, { a: rnd(0, 7), r: rnd(10, 22), y: rnd(2, 15), s: rnd(.22, .45), dir: i % 3 ? 1 : -1 }); D.add(b); bats.push(b); }
+    for (let i = 0; i < (mobile ? 22 : 46); i++) { const b = makeBat(rnd(1.5, 3.4), i + 1); Object.assign(b.userData, { base: b.scale.x, ph: Math.random(), a0: rnd(0, 6.28), r: rnd(7, 15), s: rnd(.035, .06), w: rnd(.7, 1.1), dir: i % 4 ? 1 : -1 }); D.add(b); bats.push(b); }
     // the emblem: glossy 3D bat logo hanging in the sky, lit by the signal
     const emb = MODELS.emblem.group; const embG = new THREE.Group(); emb.scale.setScalar(15); embG.add(emb); embG.position.set(0, 10.5, -20); D.add(embG);
     embG.add(pl(0xffd040, 220, 40, 1.4, 0, 0, 7));
     let nextBolt = 2, bolt = 0;
+    const sstep = (a, b, x) => { const k = Math.min(1, Math.max(0, (x - a) / (b - a))); return k * k * (3 - 2 * k); };
+    const heroPath = τ => ({ x: Math.sin(τ) * 5.5, y: 3.4 + Math.sin(τ * 2) * 1.1, z: 1 + Math.sin(2 * τ + .6) * 2.6 });
+    const headOf = τ => { const e = .02, a = heroPath(τ - e), b = heroPath(τ + e); return Math.atan2(b.x - a.x, b.z - a.z); };
     animators.push((t, dt, p) => {
       flapU.uTime.value = t;
-      const hv = hero.userData.v;
-      hero.userData.rest.position.y = -Math.sin(t * hv.f + hv.ph) * .018;
-      hero.position.set(Math.sin(t * .35) * 1.4, 3.5 + Math.sin(t * .9) * .5, 4 + Math.sin(t * .25) * 1.2);
-      hero.rotation.set(Math.sin(t * .5) * .06 + .12, Math.sin(t * .3) * .25, Math.sin(t * .4) * .1);
-      bats.forEach(b => { const u = b.userData, a = u.a + u.dir * t * u.s; const v = u.v;
-        b.position.set(Math.cos(a) * u.r, u.y + Math.sin(t * .9 + u.a) * 1.2, -8 + Math.sin(a) * u.r * .7);
-        const dx = -Math.sin(a) * u.dir, dz = Math.cos(a) * .7 * u.dir;
-        b.rotation.y = Math.atan2(dx, dz); b.rotation.z = u.dir * .4; b.rotation.x = Math.sin(t * .9 + u.a) * .12;
+      const hv = hero.userData.v; hero.userData.rest.position.y = -Math.sin(t * hv.f + hv.ph) * .018;
+      const τ = t * .42, hp = heroPath(τ); hero.position.set(hp.x, hp.y, hp.z);
+      const h0 = headOf(τ), h1 = headOf(τ + .12); let dh = h1 - h0; dh = Math.atan2(Math.sin(dh), Math.cos(dh));
+      hero.rotation.set(-.12 + Math.cos(t * hv.f * .5) * .05, h0, -Math.max(-.7, Math.min(.7, dh * 5)));
+      // the swarm: a rising vortex that spirals up out of the city into the signal
+      bats.forEach(b => { const u = b.userData, v = u.v, life = (t * u.s + u.ph) % 1;
+        const a = u.a0 + u.dir * (t * u.w * .5 + life * 5), r = u.r * (.55 + .65 * Math.sin(life * Math.PI)), y = -3 + life * 30;
+        b.position.set(Math.cos(a) * r, y, -14 + Math.sin(a) * r * .8);
+        const dx = -Math.sin(a) * u.dir, dz = Math.cos(a) * .8 * u.dir;
+        b.rotation.set(-.35, Math.atan2(dx, dz), -u.dir * .55 + Math.sin(t * 2 + u.a0) * .1);
+        b.scale.setScalar(u.base * sstep(0, .1, life) * (1 - sstep(.88, 1, life)) + .001);
         u.rest.position.y = -Math.sin(t * v.f + v.ph) * .018; });
       embG.rotation.y = Math.sin(t * .35) * .35; embG.position.y = 10.5 + Math.sin(t * .8) * .4;
       signal.material.opacity = .9 + Math.sin(t * 2) * .1; beam.rotation.z = t * .08;
@@ -470,9 +471,9 @@
       [V(2, 3, -28), V(-10, -1, -36)],
       [V(-11, 2.5, -29), V(-14, -1, -38)],
       [V(-21, 1.5, -34), V(-14, -.5, -38)],
-      [V(0, 3, -48), V(8, -1, -56)],
-      [V(10, 4.5, -49), V(13, -1, -58)],
-      [V(21, 3.5, -52), V(13, -1, -58)],
+      [V(1, 4, -42), V(8, -1, -54)],
+      [V(12, 5, -46.5), V(12.5, -.2, -58)],
+      [V(25, 5.5, -46), V(12.5, -.2, -58)],
       [V(-4, 3, -88), V(8, 0, -95)],
       [V(8, 4, -87), V(14, -.8, -98)],
       [V(22, 5, -91), V(14, .5, -99)],

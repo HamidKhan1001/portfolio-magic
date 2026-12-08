@@ -10,7 +10,7 @@ argv = sys.argv[sys.argv.index('--') + 1:] if '--' in sys.argv else []
 PREVIEW = None
 if '--preview' in argv:
     i = argv.index('--preview'); PREVIEW = argv[i + 1]; del argv[i:i + 2]
-FOCUS = {'pad': (0, 0, 0, .1), 'helmet': (.4, 0, .03, .15), 'dinner': (.95, 0, .04, .15)} if 'gaming' in sys.argv else {}
+FOCUS = {'pad': (0, 0, 0, .1), 'helmet': (.4, 0, .03, .15), 'dinner': (.95, 0, .04, .26)} if 'gaming' in sys.argv else {}
 WHICH = argv or ['camera', 'laptop', 'football', 'cricket', 'pool', 'gaming', 'bat']
 
 # ---------------------------------------------------------------- helpers
@@ -422,7 +422,7 @@ def build_bat():
     reset()
     fur = mat('fur', (.05, .035, .03), rough=.92)
     furlite = mat('fur_belly', (.11, .08, .06), rough=.95)
-    skin = mat('wing_membrane', (.05, .022, .035), rough=.55, coat=.25, coat_rough=.35)
+    skin = mat('wing_membrane', (.035, .02, .03), rough=.5, coat=.35, coat_rough=.3)
     bonem = mat('wing_bone', (.035, .022, .02), rough=.5, coat=.3)
     eyem = mat('eyes', (1, .05, .02), rough=.2, emit=(1, .08, .02), emit_s=9.0)
     tooth = mat('fangs', (.95, .93, .85), rough=.3, coat=.5)
@@ -431,8 +431,8 @@ def build_bat():
     bm = bmesh.new(); bmesh.ops.create_uvsphere(bm, u_segments=64, v_segments=40, radius=1)
     for v in bm.verts:
         x, y, z = v.co
-        x *= .05; y *= .085; z *= .048
-        if y > 0: x *= 1 - .35 * (y / .085); z *= 1 - .3 * (y / .085)        # tapered hips
+        x *= .042; y *= .09; z *= .042
+        if y > 0: x *= 1 - .45 * (y / .09); z *= 1 - .35 * (y / .09)        # tapered hips
         if z < 0: z *= .85
         fur_n = .0016 * math.sin(x * 400 + y * 260) * math.sin(z * 330 - y * 190)
         v.co = (x + fur_n, y, z + fur_n)
@@ -465,12 +465,12 @@ def build_bat():
     for sx in (-1, 1):
         # outer ear: flattened tall cone with a slight lean outward
         e = B('ear_%d' % sx, fur, .0004, 2, True, False)
-        e.cyl(.017, .0016, .062, (0, 0, 0), (0, 0, 0), 14); e.bm.verts.ensure_lookup_table()
+        e.cyl(.021, .0016, .092, (0, 0, 0), (0, 0, 0), 14); e.bm.verts.ensure_lookup_table()
         bmesh.ops.scale(e.bm, vec=(1, .32, 1), verts=e.bm.verts)
-        eo = e.build(); eo.location = (sx * .02, -.1, .047); eo.rotation_euler = (math.radians(-12), math.radians(sx * 16), 0)
+        eo = e.build(); eo.location = (sx * .021, -.098, .066); eo.rotation_euler = (math.radians(-10), math.radians(sx * 14), 0)
         e2 = B('ear_in_%d' % sx, earin, .0003, 1, True, False)
-        e2.cyl(.0125, .0012, .055, (0, 0, 0), (0, 0, 0), 14); bmesh.ops.scale(e2.bm, vec=(1, .2, 1), verts=e2.bm.verts)
-        eo = e2.build(); eo.location = (sx * .0205, -.1035, .0465); eo.rotation_euler = (math.radians(-12), math.radians(sx * 16), 0)
+        e2.cyl(.0155, .0012, .082, (0, 0, 0), (0, 0, 0), 14); bmesh.ops.scale(e2.bm, vec=(1, .2, 1), verts=e2.bm.verts)
+        eo = e2.build(); eo.location = (sx * .0213, -.1015, .0655); eo.rotation_euler = (math.radians(-10), math.radians(sx * 14), 0)
     # ---- legs & claws
     lg = B('legs', bonem, .0004, 2)
     for sx in (-1, 1):
@@ -482,22 +482,27 @@ def build_bat():
     def wing(side, name):
         s_ = side
         P = lambda x, y, z=0: (s_ * x, y, z)
-        K = .78
+        K = .95
         k2 = lambda p: (p[0] * K, p[1] * K)
         S = k2((0, -.02)); E = k2((.14, .03)); Wr = k2((.30, -.11))
         tips = [k2(t) for t in [(.56, -.34), (.66, -.14), (.64, .08), (.52, .22)]]
         H = k2((.04, .125))
         # trailing edge points between finger tips pulled toward the wrist (scalloped membrane)
-        pull = lambda a, b: ((a[0] + b[0]) / 2 + (Wr[0] - (a[0] + b[0]) / 2) * .22, (a[1] + b[1]) / 2 + (Wr[1] - (a[1] + b[1]) / 2) * .22)
-        mids = [pull(tips[i], tips[i + 1]) for i in range(3)] + [pull(tips[3], H)]
+        pull = lambda a, b: ((a[0] + b[0]) / 2 + (Wr[0] - (a[0] + b[0]) / 2) * .5, (a[1] + b[1]) / 2 + (Wr[1] - (a[1] + b[1]) / 2) * .5)
+        def arc(a, b, n=7, sag=.3):
+            m = ((a[0] + b[0]) / 2, (a[1] + b[1]) / 2); c = (m[0] + (Wr[0] - m[0]) * sag * 2, m[1] + (Wr[1] - m[1]) * sag * 2)
+            return [((1 - t) ** 2 * a[0] + 2 * (1 - t) * t * c[0] + t * t * b[0], (1 - t) ** 2 * a[1] + 2 * (1 - t) * t * c[1] + t * t * b[1]) for t in [i / n for i in range(n + 1)]]
+        edge = []
+        for i in range(3): edge += arc(tips[i], tips[i + 1])[:-1]
+        edge += arc(tips[3], H)
         bm = bmesh.new()
         def V(pt): return bm.verts.new(P(pt[0], pt[1] + .0, 0))
         vW, vE, vS, vH = V(Wr), V(E), V(S), V(H)
-        vt = [V(t) for t in tips]; vm = [V(m) for m in mids]
-        tris = [(vW, vt[0], vm[0]), (vW, vm[0], vt[1]), (vW, vt[1], vm[1]), (vW, vm[1], vt[2]), (vW, vt[2], vm[2]), (vW, vm[2], vt[3]), (vW, vt[3], vm[3]), (vW, vm[3], vH), (vW, vH, vE), (vE, vH, vS)]
-        for t in tris:
-            tt = t if s_ > 0 else (t[0], t[2], t[1])
-            bm.faces.new(tt)
+        ve = [V(e) for e in edge]
+        for k in range(len(ve) - 1):
+            t = (vW, ve[k], ve[k + 1]); bm.faces.new(t if s_ > 0 else (t[0], t[2], t[1]))
+        for t in [(vW, vH, vE), (vE, vH, vS)]:
+            bm.faces.new(t if s_ > 0 else (t[0], t[2], t[1]))
         bmesh.ops.recalc_face_normals(bm, faces=bm.faces)
         bmesh.ops.subdivide_edges(bm, edges=list(bm.edges), cuts=7, use_grid_fill=True)
         fingers = [(Wr, t) for t in tips] + [(E, Wr), (S, E)]

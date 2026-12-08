@@ -10,16 +10,16 @@
       photos: [['nature-1.jpg', 'orchard sky', -2.2], ['nature-2.jpg', 'river gold', 1.8], ['nature-3.jpg', 'the walk home', -1.2]] },
     { id: 'vibe', tab: 'Vibe', title: 'Small moods, big feelings',
       svg: '<svg class="cp-svg" viewBox="0 0 110 80"><path d="M6 50 Q20 30 34 50 T62 50 T90 50 T108 44"/><path class="r" d="M55 10 l4 10 11 1 -8 7 3 11 -10 -6 -10 6 3 -11 -8 -7 11 -1 z"/><path d="M6 66 Q20 58 34 66 T62 66 T90 66"/></svg>',
-      text: ['Not every frame needs a crowd. A line in the water at dusk, a folded napkin against a palm leaf and a stormy sky: the quiet things people walk past.',
+      text: ['Not every frame needs a stage. A line in the water at dusk, friends with thumbs up, a folded napkin against a palm leaf and a stormy sky: the small moods people walk past.',
         'The vibe is the story a picture whispers. I keep the ones that make me feel something before I know why.'],
       note: 'feel first, explain later',
-      photos: [['vibe-1.jpg', 'line in the water', 2], ['vibe-2.jpg', 'napkin &amp; palm', -2.4]] },
+      photos: [['vibe-1.jpg', 'line in the water', 2], ['event-2.jpg', 'the good ones', -1.4], ['vibe-2.jpg', 'napkin &amp; palm', -2.4]] },
     { id: 'event', tab: 'Event', title: 'People at their best',
       svg: '<svg class="cp-svg" viewBox="0 0 110 80"><path d="M55 8 l6 16 17 1 -13 11 5 17 -15 -9 -15 9 5 -17 -13 -11 17 -1 z"/><path class="r" d="M8 66 q47 -16 94 0"/><path d="M14 74 q41 -10 82 0"/></svg>',
-      text: ['Events are where I see people laughing, thumbs up, shoulder to shoulder. With a camera in hand I am the one at the edge of the room, waiting for the one honest second.',
+      text: ['Events are where I see people at their best. With a camera in hand I am the one at the edge of the room, waiting for the one honest second.',
         'I keep the memory so everyone else can live in the moment. From small gatherings to full halls.'],
       note: 'the crowd is the story',
-      photos: [['event-3.jpg', 'full house', -1.4], ['event-2.jpg', 'the good ones', 1.6], ['event-1.jpg', 'between the sessions', -2]] },
+      photos: [['event-3.jpg', 'full house', -1.4], ['event-1.jpg', 'between the sessions', 1.6]] },
   ];
   const $ = (s, r = document) => r.querySelector(s);
   const el = (h) => { const t = document.createElement('template'); t.innerHTML = h.trim(); return t.content.firstChild; };
