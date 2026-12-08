@@ -10,6 +10,7 @@ argv = sys.argv[sys.argv.index('--') + 1:] if '--' in sys.argv else []
 PREVIEW = None
 if '--preview' in argv:
     i = argv.index('--preview'); PREVIEW = argv[i + 1]; del argv[i:i + 2]
+FOCUS = {'pad': (0, 0, 0, .1), 'helmet': (.4, 0, .03, .15), 'dinner': (.95, 0, .04, .15)} if 'gaming' in sys.argv else {}
 WHICH = argv or ['camera', 'laptop', 'football', 'cricket', 'pool', 'gaming', 'bat']
 
 # ---------------------------------------------------------------- helpers
@@ -145,7 +146,8 @@ def export(name):
           'bbox', [round(min(a), 3) for a in (xs, ys, zs)], [round(max(a), 3) for a in (xs, ys, zs)])
     if PREVIEW:
         render(name)
-        if name == 'bat': render(name, '_top', (.2, -.4, 1), 2.4)
+        for tg, fc in FOCUS.items(): render(name, '_' + tg, (.3, -.6, 1.0), 1.8, fc)
+        if name == "bat": render(name, '_top', (.2, -.4, 1), 2.4)
 
 def render(name, tag='', view=(.55, -1, .35), zoom=2.6, focus=None):
     os.makedirs(PREVIEW, exist_ok=True)
@@ -521,71 +523,6 @@ def build_bat():
     export('bat')
 
 
-# ---------------------------------------------------------------- POOL / SNOOKER
-def build_pool():
-    reset()
-    felt = mat('felt', (.015, .22, .11), rough=.97)
-    wood = mat('rail_wood', (.16, .06, .025), rough=.35, coat=.7, coat_rough=.15)
-    cush = mat('cushion', (.01, .16, .08), rough=.9)
-    pocket = mat('pocket', (.003, .003, .004), rough=.9)
-    gold = mat('diamond', (.9, .75, .35), metal=1, rough=.3)
-    t = B('table_top', felt, .002, 2); t.cube((1.5, .8, .04), (0, 0, -.02)); t.build()
-    r = B('table_rails', wood, .006, 4)
-    r.cube((1.72, .11, .07), (0, .455, .0)); r.cube((1.72, .11, .07), (0, -.455, .0))
-    r.cube((.11, .8, .07), (.805, 0, .0)); r.cube((.11, .8, .07), (-.805, 0, .0))
-    r.cube((1.9, .98, .11), (0, 0, -.095))
-    r.build()
-    c = B('table_cushions', cush, .004, 3)
-    for sy in (-1, 1): c.cube((1.34, .035, .035), (0, sy * .383, .0175)); 
-    for sx in (-1, 1): c.cube((.035, .66, .035), (sx * .73, 0, .0175))
-    c.build()
-    p = B('table_pockets', pocket, .001, 1)
-    for sx in (-1, 1):
-        for sy in (-1, 1): p.cyl(.05, .05, .006, (sx * .74, sy * .39, .002), segs=32)
-        p.cyl(.045, .045, .006, (0, sx * .41, .002), segs=32)
-    p.build()
-    d = B('table_diamonds', gold, .0005, 1)
-    for i in range(-3, 4):
-        if i: d.cube((.014, .014, .003), (i * .2, .455, .036), (0, 0, .78)); d.cube((.014, .014, .003), (i * .2, -.455, .036), (0, 0, .78))
-    for i in (-1, 1): d.cube((.014, .014, .003), (.805, i * .2, .036), (0, 0, .78)); d.cube((.014, .014, .003), (-.805, i * .2, .036), (0, 0, .78))
-    d.build()
-    R = .0286
-    colors = {1: (.9, .7, .02), 2: (.02, .05, .55), 3: (.75, .03, .02), 4: (.25, .03, .35), 5: (.9, .25, .02), 6: (.02, .35, .08), 7: (.3, .02, .02), 8: (.005, .005, .006)}
-    bm_mats = {}
-    white = mat('ball_white', (.92, .9, .84), rough=.12, coat=1, coat_rough=.03)
-    def ball(n, loc, face_front=True):
-        col = colors[n if n <= 8 else n - 8] if n else None
-        base = mat('ball_%s' % (n if n else 'cue'), col or (.93, .92, .88), rough=.12, coat=1, coat_rough=.03)
-        bm = bmesh.new(); bmesh.ops.create_uvsphere(bm, u_segments=56, v_segments=28, radius=R)
-        mats = [base, white]
-        for f in bm.faces:
-            cc = f.calc_center_median(); f.smooth = True; f.material_index = 0
-            if n and n > 8 and abs(cc.z) > .42 * R: f.material_index = 1
-            if n == 8 and cc.y < -.86 * R: f.material_index = 1
-        ob = obj_from_bm('ball_%s' % (n if n else 'cue'), bm, mats, True, loc=loc)
-        if n == 8:
-            num = B('ball_8_num', mat('ball_8_ink', (.01, .01, .01), rough=.4), 0, 1, True, False)
-            num.torus(.0032, .0008, (loc[0], loc[1] - R * .985, loc[2] + .0045), (math.pi / 2, 0, 0), 24, 8)
-            num.torus(.0038, .0008, (loc[0], loc[1] - R * .985, loc[2] - .0042), (math.pi / 2, 0, 0), 24, 8)
-            num.build()
-    ball(0, (-.5, 0, R))
-    rows = [[1], [9, 2], [10, 8, 3], [11, 4, 12, 5], [13, 6, 14, 7, 15]]
-    for i, row in enumerate(rows):
-        for j, n in enumerate(row):
-            ball(n, (.3 + i * .0575 * .866, (j - i / 2) * .0575, R))
-    # cue
-    tip = Vector((-.5 - R - .03, 0, R + .004)); back = Vector((-math.cos(.14), 0, math.sin(.14)))
-    rot = (0, -(math.pi / 2 - .14), 0)
-    cue_mats = {'tip': mat('cue_tip', (.1, .3, .75), rough=.9), 'fer': mat('cue_ferrule', (.9, .9, .88), rough=.3), 'shaft': mat('cue_shaft', (.78, .6, .38), rough=.3, coat=.8, coat_rough=.15),
-                'butt': mat('cue_butt', (.06, .02, .015), rough=.3, coat=.9, coat_rough=.1), 'ring': mat('cue_ring', (.85, .7, .3), metal=1, rough=.25)}
-    def seg(a, b, r0, r1, key):
-        bb = B('cue_' + key + '_%d' % int(a * 100), cue_mats[key], .0002, 1)
-        mid = tip + back * ((a + b) / 2)
-        bb.cyl(r0, r1, b - a, tuple(mid), rot, 28); bb.build()
-    seg(0, .012, .0052, .0052, 'tip'); seg(.012, .03, .0058, .0062, 'fer'); seg(.03, .85, .0065, .0098, 'shaft')
-    seg(.85, .93, .0105, .0105, 'ring'); seg(.93, 1.5, .0105, .0155, 'butt'); seg(1.5, 1.52, .0158, .0158, 'ring')
-    export('pool')
-
 # ---------------------------------------------------------------- GAMING (controller, level-3 helmet, frying pan)
 def build_gaming():
     reset()
@@ -750,7 +687,7 @@ def earth_image(w=512, h=256):
 def build_earth():
     reset()
     globe_m = mat('globe', (1, 1, 1), rough=.35, coat=.5, coat_rough=.1, image=earth_image())
-    bm = bmesh.new(); bmesh.ops.create_uvsphere(bm, u_segments=96, v_segments=48, radius=.5)
+    bm = bmesh.new(); bm.loops.layers.uv.verify(); bm.loops.layers.uv.verify(); bmesh.ops.create_uvsphere(bm, u_segments=96, v_segments=48, radius=.5, calc_uvs=True)
     for f in bm.faces: f.smooth = True
     g = obj_from_bm('globe', bm, [globe_m], True, loc=(0, 0, .78))
     stand = B('globe_stand', mat('globe_brass', (.8, .6, .25), metal=1, rough=.3), .003, 3)
@@ -791,6 +728,8 @@ def build_emblem():
     em = obj_from_bm('emblem_bat', bm, [blk], False, solid=.03)
     md = em.modifiers.new('bev', 'BEVEL'); md.width = .004; md.segments = 2; md.limit_method = 'ANGLE'
     export('emblem')
+
+exec(open(os.path.join(os.path.dirname(os.path.abspath(__file__)), 'scenes_realistic.py')).read())
 
 # ----------------------------------------------------------------
 for k in WHICH:

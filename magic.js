@@ -73,7 +73,7 @@
     /* ---------- Blender model loader (tools/build_models.py -> assets/models/*.json + .bin) ---------- */
     const texLoader = new THREE.TextureLoader();
     const loadModel = async name => {
-      const [meta, buf] = await Promise.all([fetch(`assets/models/${name}.json?v=1`).then(r => r.json()), fetch(`assets/models/${name}.bin?v=1`).then(r => r.arrayBuffer())]);
+      const [meta, buf] = await Promise.all([fetch(`assets/models/${name}.json?v=3`).then(r => r.json()), fetch(`assets/models/${name}.bin?v=3`).then(r => r.arrayBuffer())]);
       const c = meta.counts; let off = 0;
       const take = (T, n) => { const a = new T(buf, off, n); off += n * 4; return a; };
       const pos = take(Float32Array, c.pos), nor = take(Float32Array, c.nor), uv = take(Float32Array, c.uv), idx = take(Uint32Array, c.idx);
@@ -89,7 +89,7 @@
       for (const p of meta.parts) {
         const g = new THREE.BufferGeometry(); g.setAttribute('position', A.position); g.setAttribute('normal', A.normal); g.setAttribute('uv', A.uv);
         g.setIndex(new THREE.BufferAttribute(idx.subarray(p.start, p.start + p.count), 1));
-        const mesh = new THREE.Mesh(g, mats[p.material] || new THREE.MeshStandardMaterial()); mesh.name = p.name;
+        const mesh = new THREE.Mesh(g, mats[p.material] || new THREE.MeshStandardMaterial()); mesh.name = p.name; mesh.userData.pivot = p.pivot;
         g.computeBoundingSphere();
         byName[p.name] = mesh; group.add(mesh);
       }
@@ -237,44 +237,84 @@
     const poolG = new THREE.Group(); poolG.add(MODELS.pool.group); MODELS.pool.group.scale.setScalar(3.5); poolG.rotation.y = -.35; P.add(poolG);
     const pm = MODELS.pool.parts;
     const cueParts = Object.values(pm).filter(m => m.name.startsWith('cue_'));
-    const cueBall = pm.ball_cue;
-    const rack = Object.values(pm).filter(m => /^ball_(\d+)$/.test(m.name));
-    const numMesh = pm.ball_8_num;
-    const ctr = m => { m.geometry.computeBoundingSphere(); return m.geometry.boundingSphere.center.clone(); };
-    const rackC = rack.map(ctr); const rackMid = rackC.reduce((a, c) => a.add(c), new THREE.Vector3()).multiplyScalar(1 / rackC.length);
-    const rackVel = rackC.map((c, i) => { const d = c.clone().sub(rackMid); d.y = 0; d.normalize().multiplyScalar(.45 + (i % 4) * .12); d.x += .35 + (i % 3) * .1; return d; });
-    const cueDir = new THREE.Vector3(-.99, .14, 0);
+    const rackFrame = pm.rack_frame;
+    const BR = .0286, BX = .71, BZ = .33;
+    const pockets = [[-.75, -.37], [-.75, .37], [.75, -.37], [.75, .37], [0, -.375], [0, .375]].map(([x, z], i) => ({ x, z, r: i < 4 ? .062 : .05 }));
+    // each ball: pivot group so it can roll in place
+    const balls = Object.values(pm).filter(m => /^ball_(\d+|cue)$/.test(m.name)).map(m => {
+      const pv = m.userData.pivot, g = new THREE.Group(); g.position.set(pv[0], pv[1], pv[2]); m.position.set(-pv[0], -pv[1], -pv[2]);
+      MODELS.pool.group.add(g); g.add(m);
+      return { g, name: m.name, x0: pv[0], z0: pv[2], y0: pv[1], x: 0, z: 0, vx: 0, vz: 0, out: false, drop: 0 };
+    });
+    const cueB = balls.find(b => b.name === 'ball_cue');
+    const resetPool = () => { balls.forEach(b => { b.x = b.x0; b.z = b.z0; b.vx = b.vz = 0; b.out = false; b.drop = 0; b.g.visible = true; b.g.position.set(b.x0, b.y0, b.z0); b.g.quaternion.identity(); }); };
+    resetPool();
+    const strike = () => { cueB.vx = 3.6; cueB.vz = .015; };
+    const stepPool = h => {
+      for (const b of balls) {
+        if (b.out) continue;
+        b.x += b.vx * h; b.z += b.vz * h;
+        const sp = Math.hypot(b.vx, b.vz);
+        if (sp > 0) { const ns = Math.max(0, sp - .42 * h); b.vx *= ns / sp; b.vz *= ns / sp; if (ns < .004) b.vx = b.vz = 0; }
+        for (const p of pockets) if (Math.hypot(b.x - p.x, b.z - p.z) < p.r) { b.out = true; b.px = p.x; b.pz = p.z; b.vx = b.vz = 0; break; }
+        if (b.out) continue;
+        if (b.x > BX) { b.x = BX; b.vx = -Math.abs(b.vx) * .78; } else if (b.x < -BX) { b.x = -BX; b.vx = Math.abs(b.vx) * .78; }
+        if (b.z > BZ) { b.z = BZ; b.vz = -Math.abs(b.vz) * .78; } else if (b.z < -BZ) { b.z = -BZ; b.vz = Math.abs(b.vz) * .78; }
+      }
+      for (let i = 0; i < balls.length; i++) for (let j = i + 1; j < balls.length; j++) {
+        const a = balls[i], c = balls[j]; if (a.out || c.out) continue;
+        const dx = c.x - a.x, dz = c.z - a.z, d = Math.hypot(dx, dz);
+        if (d < 2 * BR && d > 1e-6) {
+          const nx = dx / d, nz = dz / d, ov = 2 * BR - d;
+          a.x -= nx * ov / 2; a.z -= nz * ov / 2; c.x += nx * ov / 2; c.z += nz * ov / 2;
+          const rv = (c.vx - a.vx) * nx + (c.vz - a.vz) * nz;
+          if (rv < 0) { const imp = -(1 + .96) * rv / 2; a.vx -= imp * nx; a.vz -= imp * nz; c.vx += imp * nx; c.vz += imp * nz; }
+        }
+      }
+    };
     const ss = (a, b, x) => { const t = Math.min(1, Math.max(0, (x - a) / (b - a))); return t * t * (3 - 2 * t); };
-    const lim = (v) => { v.x = Math.max(-.9, Math.min(.74, v.x)); v.z = Math.max(-.34, Math.min(.34, v.z)); return v; };
-    const c0 = ctr(cueBall);
+    const CYC = 11, T_HIT = 3.2; let lastU = -1, simT = 0; const qa = new THREE.Quaternion(), ax = new THREE.Vector3();
     animators.push((t, dt, p) => {
       if (Math.abs(p - .4375) > .1) return;
-      const u = t % 7;
-      let pull, cueOff = 0, off = 0, spread = 0, back = 1;
-      if (u < 2.6) pull = .05 + .22 * ss(0, 2.6, u) + Math.sin(t * 5) * .004;
-      else if (u < 2.85) pull = .27 - .31 * ss(2.6, 2.85, u);
-      else if (u < 6) pull = -.04;
-      else pull = -.04 + .09 * ss(6, 7, u);
-      back = 1 - ss(6, 7, u);
-      cueOff = .74 * ss(2.82, 3.55, u) + .12 * ss(3.55, 4.8, u);
-      cueBall.position.set(cueOff * back, 0, 0);
-      spread = (1 - Math.exp(-3.2 * Math.max(0, u - 3.55))) * back;
-      rack.forEach((m, i) => { m.position.copy(lim(rackVel[i].clone().multiplyScalar(spread * .55).add(rackC[i])).sub(rackC[i])); if (m.name === 'ball_8' && numMesh) numMesh.position.copy(m.position); });
-      cueParts.forEach(m => m.position.copy(cueDir).multiplyScalar(pull - .0));
-      poolG.rotation.y = -.35 + Math.sin(t * .35) * .12; poolG.position.y = Math.sin(t * .8) * .12;
+      const u = t % CYC;
+      if (u < lastU) { resetPool(); simT = 0; }
+      if (lastU < T_HIT && u >= T_HIT) strike();
+      lastU = u;
+      // rack lifts away first
+      const lift = ss(.3, 1.6, u); rackFrame.visible = u < 1.8 || u > CYC - .01 ? true : false; if (u >= 1.6) rackFrame.visible = false;
+      rackFrame.position.set(lift * .08, lift * .18, 0); rackFrame.rotation.z = lift * .15;
+      if (u < .3) rackFrame.visible = true;
+      // cue: rest -> draw back -> thrust -> follow through -> withdraw
+      let pull;
+      if (u < 1.8) pull = .04 * ss(.2, 1.8, u);
+      else if (u < T_HIT - .35) pull = .04 + .2 * ss(1.8, T_HIT - .35, u) + Math.sin(t * 6) * .003;
+      else if (u < T_HIT) pull = .24 - .27 * ss(T_HIT - .35, T_HIT, u) * ss(T_HIT - .35, T_HIT, u);
+      else if (u < T_HIT + 1.5) pull = -.03 - .0 * ss(T_HIT, T_HIT + .2, u);
+      else pull = -.03 + .35 * ss(T_HIT + 1.5, T_HIT + 3, u);
+      const cd = new THREE.Vector3(-Math.cos(.14), Math.sin(.14), 0);
+      cueParts.forEach(m => m.position.copy(cd).multiplyScalar(pull));
+      // physics
+      if (u >= T_HIT) { simT += Math.min(dt, .05); let n = Math.ceil(Math.min(dt, .05) / (1 / 300)); for (let k = 0; k < n; k++) stepPool(Math.min(dt, .05) / n); }
+      balls.forEach(b => {
+        if (b.out) { b.drop += dt * 2; const d = Math.min(1, b.drop); b.g.position.set(b.x + (b.px - b.x) * d * .6, b.y0 - d * .12, b.z + (b.pz - b.z) * d * .6); b.g.visible = d < 1; return; }
+        const sp = Math.hypot(b.vx, b.vz);
+        if (sp > .001) { ax.set(b.vz, 0, -b.vx).normalize(); qa.setFromAxisAngle(ax, sp * Math.min(dt, .05) / BR); b.g.quaternion.premultiply(qa); }
+        b.g.position.set(b.x, b.y0, b.z);
+      });
+      poolG.rotation.y = -.35 + Math.sin(t * .35) * .12; poolG.position.y = Math.sin(t * .8) * .06;
     });
 
     /* =========================================================
        STATION G — GAMING  (-13, 0, -78)
        ========================================================= */
     const G = new THREE.Group(); G.position.set(-13, 0, -78); scene.add(G);
-    G.add(pl(0xff3bd0, 120, 40, 1.6, -5, 4, 5)); G.add(pl(0x30d0ff, 120, 40, 1.6, 6, 3, 4)); G.add(pl(0xffcf60, 60, 30, 1.7, 0, 8, -3));
+    G.add(pl(0xff3bd0, 50, 40, 1.6, -5, 4, 5)); G.add(pl(0x30d0ff, 50, 40, 1.6, 6, 3, 4)); G.add(pl(0xffcf60, 60, 30, 1.7, 0, 8, -3));
     const gm = MODELS.gaming;
     const pickG = (re) => { const g = new THREE.Group(); Object.values(gm.parts).filter(m => re.test(m.name)).forEach(m => g.add(m)); return g; };
     const mount = (inner, scale, cx) => { const h = new THREE.Group(); inner.position.set(-cx * scale, 0, 0); inner.scale.setScalar(scale); h.add(inner); return h; };
-    const padG = mount(pickG(/^pad_/), 21, 0), helG = mount(pickG(/^helmet_/), 17, .34), panG = mount(pickG(/^pan_/), 14, -.34);
-    padG.position.set(0, 0, 0); helG.position.set(4.9, -.5, .4); panG.position.set(-5.2, -.2, .4);
-    G.add(padG, helG, panG);
+    const padG = mount(pickG(/^pad_/), 17, 0), helG = mount(pickG(/^helmet_/), 14, .4), panG = mount(pickG(/^pan_/), 9.5, -.38), dinG = mount(pickG(/^dinner_/), 12, .95);
+    padG.position.set(0, 1.4, -.5); helG.position.set(5.6, -.2, -.2); panG.position.set(-5.8, -.2, -.2); dinG.position.set(0, -2.4, .4);
+    G.add(padG, helG, panG, dinG);
     const banner = new THREE.Sprite(new THREE.SpriteMaterial({ map: canvasTex(1024, 192, (g, w, h) => { g.font = '900 96px Satoshi,Arial,sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.shadowColor = '#ffb020'; g.shadowBlur = 30; g.fillStyle = '#ffd060'; g.fillText('WINNER WINNER', w / 2, 62); g.font = '900 70px Satoshi,Arial,sans-serif'; g.fillText('CHICKEN DINNER', w / 2, 140); }), transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, fog: false }));
     banner.scale.set(10, 1.9, 1); banner.position.set(0, 5.6, 0); G.add(banner);
     const glyphs = new THREE.Group(); G.add(glyphs);
@@ -283,9 +323,10 @@
     });
     animators.push((t, dt, p) => {
       if (Math.abs(p - .5625) > .1) return;
-      padG.rotation.set(-.5 + Math.sin(t * .8) * .15, t * .5, Math.sin(t * .6) * .15); padG.position.y = Math.sin(t * 1.1) * .4 + 1;
+      padG.rotation.set(-.5 + Math.sin(t * .8) * .15, t * .5, Math.sin(t * .6) * .15); padG.position.y = Math.sin(t * 1.1) * .4 + 1.4;
       helG.rotation.set(-.15, -t * .6, 0); helG.position.y = -.5 + Math.sin(t * 1.3 + 1) * .35;
       panG.rotation.set(-.4, 0, Math.sin(t * 2.2) * .55); panG.position.y = -.2 + Math.sin(t * 1.2 + 2) * .3;
+      dinG.rotation.set(-.55, t * .35, 0); dinG.position.y = -2.4 + Math.sin(t * 1.0 + 4) * .25;
       banner.position.y = 5.6 + Math.sin(t * 1.5) * .25; banner.material.opacity = .85 + Math.sin(t * 6) * .15;
       glyphs.children.forEach(s => { const u = s.userData, a = u.a + t * u.s; s.position.set(Math.cos(a) * u.r, u.y + Math.sin(t * 1.4 + u.a) * .5, Math.sin(a) * u.r * .6); });
     });
@@ -296,8 +337,9 @@
     const N = new THREE.Group(); N.position.set(14, -2, -98); scene.add(N);
     N.add(pl(0xff8a30, 160, 34, 1.5, 0.5, 2.2, 2.2)); N.add(pl(0x6a8cff, 60, 44, 1.6, -6, 8, 4)); N.add(pl(0xffb060, 40, 16, 1.5, 1.2, 1.6, 2.4));
     const nm = MODELS.nature; const natG = new THREE.Group(); natG.add(nm.group); nm.group.scale.setScalar(1.15); natG.rotation.y = .12; N.add(natG);
-    const flames = ['flame_a', 'flame_b', 'flame_c'].map(k => { const m = nm.parts[k]; m.geometry.computeBoundingBox(); return { m, base: m.geometry.boundingBox.min.y, cx: (m.geometry.boundingBox.min.x + m.geometry.boundingBox.max.x) / 2 }; });
-    const fireLight = N.children[0];
+    const flameTex = canvasTex(128, 256, (g, w, h) => { const gr = g.createRadialGradient(w / 2, h * .66, 4, w / 2, h * .62, h * .5); gr.addColorStop(0, 'rgba(255,250,200,1)'); gr.addColorStop(.25, 'rgba(255,170,40,.85)'); gr.addColorStop(.6, 'rgba(230,70,10,.35)'); gr.addColorStop(1, 'rgba(120,20,0,0)'); g.fillStyle = gr; g.beginPath(); g.moveTo(w / 2, 4); g.bezierCurveTo(w * .95, h * .5, w * .95, h * .92, w / 2, h - 4); g.bezierCurveTo(w * .05, h * .92, w * .05, h * .5, w / 2, 4); g.fill(); });
+    const flames = [0, 1, 2, 3].map(i => { const sp = new THREE.Sprite(new THREE.SpriteMaterial({ map: flameTex, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, fog: false })); sp.position.set(.55 + (i - 1.5) * .03, .3, 1.15); sp.scale.set(.2, .34, 1); nm.group.add(sp); return sp; });
+    const fireLight = N.children[0]; fireLight.position.set(.63, .7, 1.45);
     // fireflies
     const ffN = 60, ffPos = new Float32Array(ffN * 3), ffSeed = [];
     for (let i = 0; i < ffN; i++) { ffSeed.push(Math.random() * 6.28); ffPos.set([(Math.random() - .5) * 10, Math.random() * 3 + .2, (Math.random() - .3) * 6], i * 3); }
@@ -305,7 +347,7 @@
     const fireflies = new THREE.Points(ffG, new THREE.PointsMaterial({ color: 0xffe070, size: .12, transparent: true, opacity: .9, depthWrite: false, blending: THREE.AdditiveBlending })); N.add(fireflies);
     animators.push((t, dt, p) => {
       if (Math.abs(p - .6875) > .1) return;
-      flames.forEach((f, i) => { const sy = 1 + Math.sin(t * (9 + i * 3) + i) * .22 + Math.sin(t * 23 + i * 2) * .08; f.m.scale.set(1 + Math.sin(t * 7 + i) * .1, sy, 1 + Math.cos(t * 8 + i) * .1); f.m.position.y = f.base * (1 - sy); f.m.position.x = Math.sin(t * 5 + i) * .015; f.m.position.z = Math.cos(t * 6 + i) * .015; });
+      flames.forEach((f, i) => { const k = 1 + Math.sin(t * (9 + i * 3) + i) * .22 + Math.sin(t * 23 + i * 2) * .1; f.scale.set((.2 - i * .02) * (1 + Math.sin(t * 7 + i) * .12), (.34 - i * .03) * k, 1); f.position.x = .55 + (i - 1.5) * .03 + Math.sin(t * 5 + i) * .01; f.position.y = .12 + (.34 - i * .03) * k * .5; f.material.opacity = .85 + Math.sin(t * 13 + i) * .12; });
       fireLight.intensity = 150 + Math.sin(t * 17) * 25 + Math.sin(t * 31) * 15;
       natG.rotation.y = .12 + Math.sin(t * .25) * .1;
       const a = ffG.attributes.position.array; for (let i = 0; i < ffN; i++) { a[i * 3 + 1] += Math.sin(t * .8 + ffSeed[i]) * .004; a[i * 3] += Math.cos(t * .6 + ffSeed[i]) * .004; }
@@ -482,7 +524,7 @@
       cap.classList.toggle('on', ci >= 0 && u <= .975 && cap.querySelector('h3').textContent !== '' && curChap === ci);
     };
 
-    root.__three = { scene, camera, MODELS, THREE };
+    root.__three = { scene, camera, MODELS, THREE, jump: p => { target = smooth = p; } };
     return mkApi(root, {
       start() { if (running) return; running = true; clock.getDelta(); scroller.scrollTop = 0; target = smooth = 0; resize(); tick(); },
       stop() { running = false; cancelAnimationFrame(raf); },
