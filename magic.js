@@ -9,15 +9,16 @@
 
   const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
   const CHAPTERS = [
-    { t: .0625, n: '01 / CLICK', h: 'FRAMES.', p: 'A camera in hand, a story in the frame. Light, patience and the one shot that works.' },
-    { t: .1875, n: '02 / COMMIT', h: 'CODE.', p: 'Go, Python, Kubernetes. Keyboard on, world off. Shipping is the best kind of play.' },
-    { t: .3125, n: '03 / PLAY', h: 'SPORT.', p: 'Football and cricket. Teamwork, timing and the discipline to show up every day.' },
-    { t: .4375, n: '04 / BREAK', h: 'POOL.', p: '8 Ball Pool and snooker. Childhood evenings, a steady hand and one clean break.' },
-    { t: .5625, n: '05 / PLAYER ONE', h: 'GAMING.', p: 'PUBG and long teenage nights. Winner winner, chicken dinner.' },
-    { t: .6875, n: '06 / WILD', h: 'HIKING.', p: 'Mountains, trails and campfire nights. I feel most myself out in nature.' },
-    { t: .8125, n: '07 / GIVE BACK', h: 'GREEN.', p: 'Social work and helping the environment. Leave every place better than you found it.' },
-    { t: .9375, n: '08 / NIGHT', h: 'BATS.', p: 'Movies are my escape, and the bat-signal is the best opening scene there is.' },
+    { t: .0625, n: '01 / HOBBY', h: 'I LIKE TO CAPTURE MOMENTS.', p: 'Photography is how I slow time down: golden hours, quiet vibes and people at their best. Open the album and have a look.' },
+    { t: .1875, n: '02 / HOBBY', h: 'I LIKE TO BUILD.', p: 'Coding started as a hobby and never stopped. Go, Python, Kubernetes, a keyboard and a late night. My GitHub shows it live.' },
+    { t: .3125, n: '03 / HOBBY', h: 'I LIKE TO PLAY.', p: 'Football and cricket with friends. Teamwork, timing and the joy of just showing up for a match.' },
+    { t: .4375, n: '04 / HOBBY', h: 'I LIKE TO BREAK.', p: '8 Ball Pool and snooker. Childhood evenings, a steady hand and one clean break.' },
+    { t: .5625, n: '05 / HOBBY', h: 'I LIKE TO GAME.', p: 'PUBG and long teenage nights with friends. Winner winner, chicken dinner.' },
+    { t: .6875, n: '06 / HOBBY', h: 'I LIKE TO WANDER.', p: 'Mountains, trails and campfire nights. I feel most myself out in nature.' },
+    { t: .8125, n: '07 / HOBBY', h: 'I LIKE TO GIVE BACK.', p: 'Social work and helping the environment. Leave every place better than you found it.' },
+    { t: .9375, n: '08 / HOBBY', h: 'I LIKE THE NIGHT.', p: 'Movies are my escape, and the bat-signal is the best opening scene there is.' },
   ];
+
 
   let started = false, api = null;
 
@@ -518,7 +519,7 @@
       let ci = -1; CHAPTERS.forEach((c, i) => { if (Math.abs(u - c.t) < .045) ci = i; });
       if (ci !== curChap) {
         curChap = ci; cap.classList.remove('on');
-        if (ci >= 0) setTimeout(() => { if (curChap === ci) { cap.querySelector('.n').textContent = CHAPTERS[ci].n; cap.querySelector('h3').textContent = CHAPTERS[ci].h; cap.querySelector('p').textContent = CHAPTERS[ci].p; cap.classList.add('on'); } }, 220);
+        if (ci >= 0) setTimeout(() => { if (curChap === ci) { cap.querySelector('.n').textContent = CHAPTERS[ci].n; cap.querySelector('h3').textContent = CHAPTERS[ci].h; cap.classList.toggle('long', CHAPTERS[ci].h.length > 13); cap.querySelector('p').textContent = CHAPTERS[ci].p; cap.classList.add('on'); } }, 220);
       }
       end.classList.toggle('on', u > .975); end.style.pointerEvents = u > .975 ? 'auto' : 'none';
       cap.classList.toggle('on', ci >= 0 && u <= .975 && cap.querySelector('h3').textContent !== '' && curChap === ci);

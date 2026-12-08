@@ -132,3 +132,6 @@ body.mg-lock{overflow:hidden}
 .th-pw .th-sub{margin-bottom:12px}
 .th-detail{border-top:1px solid var(--line);padding-top:18px;animation:thin .7s var(--ease) both}
 .th-detail p{font-size:clamp(16px,4.2vw,19px);line-height:1.6;color:var(--fg);max-width:42ch}
+
+.mg-cap.long h3{font-size:clamp(34px,5.6vw,78px);line-height:.98}
+@media (max-width:760px){.mg-cap.long h3{font-size:clamp(30px,10.5vw,52px)}}
