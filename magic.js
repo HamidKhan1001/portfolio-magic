@@ -9,14 +9,13 @@
 
   const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
   const CHAPTERS = [
-    { t: .0625, n: '01 / HOBBY', h: 'I LIKE TO CAPTURE MOMENTS.', p: 'Photography is how I slow time down: golden hours, quiet vibes and people at their best. Open the album and have a look.' },
-    { t: .1875, n: '02 / HOBBY', h: 'I LIKE TO BUILD.', p: 'Coding started as a hobby and never stopped. Go, Python, Kubernetes, a keyboard and a late night. My GitHub shows it live.' },
-    { t: .3125, n: '03 / HOBBY', h: 'I LIKE TO PLAY.', p: 'Football and cricket with friends. Teamwork, timing and the joy of just showing up for a match.' },
-    { t: .4375, n: '04 / HOBBY', h: 'I LIKE TO BREAK.', p: '8 Ball Pool and snooker. Childhood evenings, a steady hand and one clean break.' },
-    { t: .5625, n: '05 / HOBBY', h: 'I LIKE TO GAME.', p: 'PUBG and long teenage nights with friends. Winner winner, chicken dinner.' },
-    { t: .6875, n: '06 / HOBBY', h: 'I LIKE TO WANDER.', p: 'Mountains, trails and campfire nights. I feel most myself out in nature.' },
-    { t: .8125, n: '07 / HOBBY', h: 'I LIKE TO GIVE BACK.', p: 'Social work and helping the environment. Leave every place better than you found it.' },
-    { t: .9375, n: '08 / HOBBY', h: 'I LIKE THE NIGHT.', p: 'Movies are my escape, and the bat-signal is the best opening scene there is.' },
+    { t: 0.0714, n: '01 / HOBBY', h: 'I LIKE TO CAPTURE MOMENTS.', p: 'Photography is how I slow time down: golden hours, quiet vibes and people at their best. Open the album and have a look.' },
+    { t: 0.2143, n: '02 / HOBBY', h: 'I LIKE TO BUILD.', p: 'Coding started as a hobby and never stopped. Go, Python, Kubernetes, a keyboard and a late night. My GitHub shows it live.' },
+    { t: 0.3571, n: '03 / HOBBY', h: 'I LIKE TO PLAY.', p: 'Football and cricket with friends. Teamwork, timing and the joy of just showing up for a match.' },
+    { t: 0.5, n: '04 / HOBBY', h: 'I LIKE TO GAME.', p: '8 Ball Pool, snooker and PUBG. Childhood evenings and long teenage nights, same love of a friendly fight. One clean break, one chicken dinner.' },
+    { t: 0.6429, n: '05 / HOBBY', h: 'I LIKE TO WANDER.', p: 'Mountains, trails and campfire nights. I feel most myself out in nature.' },
+    { t: 0.7857, n: '06 / HOBBY', h: 'I LIKE TO GIVE BACK.', p: 'Social work and helping the environment. Leave every place better than you found it.' },
+    { t: 0.9286, n: '07 / HOBBY', h: 'I LIKE THE NIGHT.', p: 'Movies are my escape, and the bat-signal is the best opening scene there is.' },
   ];
 
 
@@ -205,7 +204,7 @@
       tokens.add(sp);
     });
     animators.push((t, dt, p) => {
-      if (Math.abs(p - .1875) < .1 && (frame++ & 1) === 0) drawCode(t);
+      if (Math.abs(p - .2143) < .1 && (frame++ & 1) === 0) drawCode(t);
       lap.position.y = Math.sin(t * .8) * .2; lap.rotation.y = Math.sin(t * .4) * .12;
       tokens.children.forEach(s => { const u = s.userData, a = u.a + t * u.s; s.position.set(Math.cos(a) * u.r, u.y + Math.sin(t * 1.2 + u.a) * .4, Math.sin(a) * u.r - 1); });
     });
@@ -276,7 +275,7 @@
     const ss = (a, b, x) => { const t = Math.min(1, Math.max(0, (x - a) / (b - a))); return t * t * (3 - 2 * t); };
     const CYC = 11, T_HIT = 3.2; let lastU = -1, simT = 0; const qa = new THREE.Quaternion(), ax = new THREE.Vector3();
     animators.push((t, dt, p) => {
-      if (Math.abs(p - .4375) > .1) return;
+      if (Math.abs(p - .5) > .1) return;
       const u = t % CYC;
       if (u < lastU) { resetPool(); simT = 0; }
       if (lastU < T_HIT && u >= T_HIT) strike();
@@ -306,29 +305,29 @@
     });
 
     /* =========================================================
-       STATION G — GAMING  (-13, 0, -78)
+       STATION G — PUBG props, shown around the pool table (same chapter)
        ========================================================= */
-    const G = new THREE.Group(); G.position.set(-13, 0, -78); scene.add(G);
-    G.add(pl(0xff3bd0, 50, 40, 1.6, -5, 4, 5)); G.add(pl(0x30d0ff, 50, 40, 1.6, 6, 3, 4)); G.add(pl(0xffcf60, 60, 30, 1.7, 0, 8, -3));
+    const G = new THREE.Group(); G.position.set(13, -1, -58); scene.add(G);
+    G.add(pl(0x30d0ff, 24, 30, 1.7, -7, 3, 3));
     const gm = MODELS.gaming;
     const pickG = (re) => { const g = new THREE.Group(); Object.values(gm.parts).filter(m => re.test(m.name)).forEach(m => g.add(m)); return g; };
     const mount = (inner, scale, cx) => { const h = new THREE.Group(); inner.position.set(-cx * scale, 0, 0); inner.scale.setScalar(scale); h.add(inner); return h; };
     const padG = mount(pickG(/^pad_/), 17, 0), helG = mount(pickG(/^helmet_/), 14, .4), panG = mount(pickG(/^pan_/), 9.5, -.38), dinG = mount(pickG(/^dinner_/), 12, .95);
-    padG.position.set(0, 1.4, -.5); helG.position.set(5.6, -.2, -.2); panG.position.set(-5.8, -.2, -.2); dinG.position.set(0, -2.4, .4);
+    padG.position.set(-4.6, 3.4, -3.2); helG.position.set(-6.4, -.2, -2.4); panG.position.set(6, -.2, -3); dinG.position.set(3.6, -2.4, 3);
     G.add(padG, helG, panG, dinG);
     const banner = new THREE.Sprite(new THREE.SpriteMaterial({ map: canvasTex(1024, 192, (g, w, h) => { g.font = '900 96px Satoshi,Arial,sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.shadowColor = '#ffb020'; g.shadowBlur = 30; g.fillStyle = '#ffd060'; g.fillText('WINNER WINNER', w / 2, 62); g.font = '900 70px Satoshi,Arial,sans-serif'; g.fillText('CHICKEN DINNER', w / 2, 140); }), transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, fog: false }));
-    banner.scale.set(10, 1.9, 1); banner.position.set(0, 5.6, 0); G.add(banner);
+    banner.scale.set(9, 1.7, 1); banner.position.set(0, 6.2, -5); G.add(banner);
     const glyphs = new THREE.Group(); G.add(glyphs);
     [['▲', '#3be4a0'], ['●', '#e45b3b'], ['✖', '#3b8be4'], ['■', '#e4c13b'], ['▲', '#e43bd0'], ['●', '#30d0ff']].forEach(([ch, col], i) => {
-      const sp = textSprite(ch, col, 1.5); sp.userData = { a: i / 6 * Math.PI * 2, r: 8.5, y: -1 + (i % 3) * 1.6, s: .3 }; glyphs.add(sp);
+      const sp = textSprite(ch, col, 1.5); sp.userData = { a: i / 6 * Math.PI * 2, r: 9.5, y: 1 + (i % 3) * 1.4, s: .3 }; glyphs.add(sp);
     });
     animators.push((t, dt, p) => {
-      if (Math.abs(p - .5625) > .1) return;
-      padG.rotation.set(-.5 + Math.sin(t * .8) * .15, t * .5, Math.sin(t * .6) * .15); padG.position.y = Math.sin(t * 1.1) * .4 + 1.4;
-      helG.rotation.set(-.15, -t * .6, 0); helG.position.y = -.5 + Math.sin(t * 1.3 + 1) * .35;
+      if (Math.abs(p - .5) > .1) return;
+      padG.rotation.set(-.5 + Math.sin(t * .8) * .15, t * .5, Math.sin(t * .6) * .15); padG.position.y = Math.sin(t * 1.1) * .35 + 3.4;
+      helG.rotation.set(-.15, -t * .6, 0); helG.position.y = -.2 + Math.sin(t * 1.3 + 1) * .3;
       panG.rotation.set(-.4, 0, Math.sin(t * 2.2) * .55); panG.position.y = -.2 + Math.sin(t * 1.2 + 2) * .3;
       dinG.rotation.set(-.55, t * .35, 0); dinG.position.y = -2.4 + Math.sin(t * 1.0 + 4) * .25;
-      banner.position.y = 5.6 + Math.sin(t * 1.5) * .25; banner.material.opacity = .85 + Math.sin(t * 6) * .15;
+      banner.position.y = 6.2 + Math.sin(t * 1.5) * .25; banner.material.opacity = .85 + Math.sin(t * 6) * .15;
       glyphs.children.forEach(s => { const u = s.userData, a = u.a + t * u.s; s.position.set(Math.cos(a) * u.r, u.y + Math.sin(t * 1.4 + u.a) * .5, Math.sin(a) * u.r * .6); });
     });
 
@@ -347,7 +346,7 @@
     const ffG = new THREE.BufferGeometry(); ffG.setAttribute('position', new THREE.BufferAttribute(ffPos, 3));
     const fireflies = new THREE.Points(ffG, new THREE.PointsMaterial({ color: 0xffe070, size: .12, transparent: true, opacity: .9, depthWrite: false, blending: THREE.AdditiveBlending })); N.add(fireflies);
     animators.push((t, dt, p) => {
-      if (Math.abs(p - .6875) > .1) return;
+      if (Math.abs(p - .6429) > .1) return;
       flames.forEach((f, i) => { const k = 1 + Math.sin(t * (9 + i * 3) + i) * .22 + Math.sin(t * 23 + i * 2) * .1; f.scale.set((.2 - i * .02) * (1 + Math.sin(t * 7 + i) * .12), (.34 - i * .03) * k, 1); f.position.x = .55 + (i - 1.5) * .03 + Math.sin(t * 5 + i) * .01; f.position.y = .12 + (.34 - i * .03) * k * .5; f.material.opacity = .85 + Math.sin(t * 13 + i) * .12; });
       fireLight.intensity = 150 + Math.sin(t * 17) * 25 + Math.sin(t * 31) * 15;
       natG.rotation.y = .12 + Math.sin(t * .25) * .1;
@@ -373,7 +372,7 @@
     const leafTex = canvasTex(64, 64, (g) => { g.fillStyle = '#3be46a'; g.beginPath(); g.moveTo(8, 56); g.bezierCurveTo(4, 20, 30, 4, 58, 6); g.bezierCurveTo(58, 34, 36, 58, 8, 56); g.fill(); g.strokeStyle = '#0a5a20'; g.lineWidth = 2; g.beginPath(); g.moveTo(10, 54); g.lineTo(50, 14); g.stroke(); });
     const leaves = []; for (let i = 0; i < (mobile ? 16 : 34); i++) { const lf = new THREE.Sprite(new THREE.SpriteMaterial({ map: leafTex, transparent: true, depthWrite: false, opacity: .9 })); lf.scale.set(.7, .7, 1); lf.userData = { x: (Math.random() - .5) * 18, z: (Math.random() - .5) * 8, s: .5 + Math.random() * .8, ph: Math.random() * 6.28 }; E.add(lf); leaves.push(lf); }
     animators.push((t, dt, p) => {
-      if (Math.abs(p - .8125) > .1) return;
+      if (Math.abs(p - .7857) > .1) return;
       globeG.rotation.y = t * .35; tiltG.rotation.z = -.4 + Math.sin(t * .4) * .03;
       sapG.scale.setScalar(.92 + Math.sin(t * .6) * .06); sapG.rotation.z = Math.sin(t * 1.3) * .05;
       canG.rotation.z = Math.sin(t * .9) * .22 - .1; canG.position.y = .1 * S + Math.sin(t * 1.1) * .15;
@@ -474,9 +473,6 @@
       [V(0, 3, -48), V(8, -1, -56)],
       [V(10, 4.5, -49), V(13, -1, -58)],
       [V(21, 3.5, -52), V(13, -1, -58)],
-      [V(2, 3, -68), V(-8, 0, -76)],
-      [V(-10, 3, -68), V(-13, .5, -78)],
-      [V(-21, 2.5, -73), V(-13, .5, -78)],
       [V(-4, 3, -88), V(8, 0, -95)],
       [V(8, 4, -87), V(14, -.8, -98)],
       [V(22, 5, -91), V(14, .5, -99)],
