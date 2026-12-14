@@ -107,7 +107,7 @@ def build_pool():
         col = colors[n if n <= 8 else n - 8] if n else (1, 1, 1)
         m = mat('ball_%s' % (n if n else 'cue'), (1, 1, 1), rough=.08, coat=1, coat_rough=.02, image=ball_image(n, col))
         bm = bmesh.new(); bm.loops.layers.uv.verify()
-        bmesh.ops.create_uvsphere(bm, u_segments=72, v_segments=36, radius=R, calc_uvs=True)
+        bmesh.ops.create_uvsphere(bm, u_segments=44, v_segments=22, radius=R, calc_uvs=True)
         for f in bm.faces: f.smooth = True
         obj_from_bm('ball_%s' % (n if n else 'cue'), bm, [m], True, loc=loc)
     ball(0, (-.5, 0, R))
@@ -142,7 +142,7 @@ import random as _rnd
 
 def build_nature():
     reset(); rnd = _rnd.Random(7)
-    HS, N = 3.0, 150                       # half size, grid cells
+    HS, N = 3.0, 120                       # half size, grid cells
     FIRE = (.55, -1.15); TENT = (1.75, -1.0); LAKE = (-1.45, -.75)
     def sstep(a, b, x):
         t = min(1, max(0, (x - a) / (b - a))); return t * t * (3 - 2 * t)
@@ -332,7 +332,7 @@ def build_gaming():
     sbm = bmesh.new()
     for loc, sc_, u, v in [((0, 0, 0), (.06, .036, .02), 48, 28), ((.05, -.04, -.004), (.032, .07, .022), 48, 28), ((-.05, -.04, -.004), (.032, .07, .022), 48, 28), ((.03, 0, 0), (.04, .045, .02), 32, 20), ((-.03, 0, 0), (.04, .045, .02), 32, 20)]:
         bmesh.ops.create_uvsphere(sbm, u_segments=u, v_segments=v, radius=1, matrix=M(loc, (0, 0, 0), sc_))
-    ob = obj_from_bm('pad_shell', sbm, [shell]); rm = ob.modifiers.new('rm', 'REMESH'); rm.mode = 'VOXEL'; rm.voxel_size = .0016; rm.use_smooth_shade = True
+    ob = obj_from_bm('pad_shell', sbm, [shell]); rm = ob.modifiers.new('rm', 'REMESH'); rm.mode = 'VOXEL'; rm.voxel_size = .0021; rm.use_smooth_shade = True
     bk = B('pad_black', blk, .001, 2); bk.sphere(1, (0, .008, .008), (.034, .034, .014), 32, 16)
     for sx in (-1, 1): bk.sphere(1, (sx * .05, -.04, .0045), (.027, .06, .016), 32, 16)
     ob2 = bk.build()
@@ -391,7 +391,7 @@ def build_gaming():
         blob((cx - .09, sy * .1, z0 + .002), (.044, .025, .025), (0, 0, sy * .85))
         blob((cx - .128, sy * .12, z0 + .002), (.026, .014, .014), (0, 0, sy * .85))
         blob((cx + .055, sy * .072, z0 + .018), (.04, .016, .022), (0, 0, -sy * .4))
-    tmp = obj_from_bm('tmp_chicken', cbm, [chick]); rmm = tmp.modifiers.new('rm', 'REMESH'); rmm.mode = 'VOXEL'; rmm.voxel_size = .003; rmm.use_smooth_shade = True
+    tmp = obj_from_bm('tmp_chicken', cbm, [chick]); rmm = tmp.modifiers.new('rm', 'REMESH'); rmm.mode = 'VOXEL'; rmm.voxel_size = .0036; rmm.use_smooth_shade = True
     dg = bpy.context.evaluated_depsgraph_get(); me2 = bpy.data.meshes.new_from_object(tmp.evaluated_get(dg)); bpy.data.objects.remove(tmp)
     bm2 = bmesh.new(); bm2.from_mesh(me2); uvl = bm2.loops.layers.uv.verify()
     for f in bm2.faces:

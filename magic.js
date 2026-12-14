@@ -6,6 +6,12 @@
   const THREE_URL = 'https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js';
   const btn = document.getElementById('magicBtn');
   if (!btn) return;
+  // warm the cache while the visitor is still on the splash, so Enter feels instant (skipped on data saver / slow links)
+  const conn = navigator.connection || {};
+  if (!conn.saveData && !/2g/.test(conn.effectiveType || '')) {
+    const warm = () => ['camera', 'laptop', 'football', 'cricket', 'pool', 'gaming', 'nature', 'earth', 'emblem', 'bat'].forEach(n => { fetch(`assets/models/${n}.json?v=6`, { priority: 'low' }).catch(() => {}); fetch(`assets/models/${n}.bin?v=6`, { priority: 'low' }).catch(() => {}); });
+    (window.requestIdleCallback || (f => setTimeout(f, 1800)))(warm, { timeout: 4000 });
+  }
 
   const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
   const CHAPTERS = [
@@ -56,11 +62,11 @@
     } catch (e) { fail('Could not load the 3D engine. Check your connection and try again.'); return mkApi(root, null); }
     const canvas = $('.mg-gl');
     let renderer;
-    try { renderer = new THREE.WebGLRenderer({ canvas, antialias: true, powerPreference: 'high-performance' }); }
+    try { renderer = new THREE.WebGLRenderer({ canvas, antialias: innerWidth >= 760 && devicePixelRatio < 2.5, powerPreference: 'high-performance' }); }
     catch (e) { fail('Your browser does not support WebGL, so the 3D show cannot run.'); return mkApi(root, null); }
 
     const mobile = innerWidth < 760;
-    renderer.setPixelRatio(Math.min(devicePixelRatio, mobile ? 1.5 : 2));
+    const maxPR = Math.min(devicePixelRatio, mobile ? 1.5 : 1.75); let curPR = maxPR; renderer.setPixelRatio(curPR);
     renderer.toneMapping = THREE.ACESFilmicToneMapping;
     renderer.toneMappingExposure = 1.0;
     const scene = new THREE.Scene();
@@ -73,7 +79,7 @@
     /* ---------- Blender model loader (tools/build_models.py -> assets/models/*.json + .bin) ---------- */
     const texLoader = new THREE.TextureLoader();
     const loadModel = async name => {
-      const [meta, buf] = await Promise.all([fetch(`assets/models/${name}.json?v=5`).then(r => r.json()), fetch(`assets/models/${name}.bin?v=5`).then(r => r.arrayBuffer())]);
+      const [meta, buf] = await Promise.all([fetch(`assets/models/${name}.json?v=6`).then(r => r.json()), fetch(`assets/models/${name}.bin?v=6`).then(r => r.arrayBuffer())]);
       const c = meta.counts; let off = 0;
       const take = (T, n) => { const a = new T(buf, off, n); off += n * 4; return a; };
       const pos = take(Float32Array, c.pos), nor = take(Float32Array, c.nor), uv = take(Float32Array, c.uv), idx = take(Uint32Array, c.idx);
@@ -111,7 +117,23 @@
       s.scale.set(size, size, 1); return s;
     };
 
-    const pl = (c, i, d, dec, x, y, z) => { const l = new THREE.PointLight(c, i, d, dec); l.position.set(x, y, z); return l; };
+    /* Lights are the biggest cost in this scene (every extra PointLight is evaluated for every pixel of every model).
+       So stations only describe their lights (specs) and a pool of 4 real lights follows the camera to the nearest station. */
+    const specs = [];
+    const pl = (c, i, d, dec, x, y, z) => { const o = new THREE.Object3D(); o.color = new THREE.Color(c); o.intensity = i; o.distance = d; o.decay = dec; o.position.set(x, y, z); specs.push(o); return o; };
+    const SLOTS = 4, slots = [];
+    for (let i = 0; i < SLOTS; i++) { const l = new THREE.PointLight(0xffffff, 0, 40, 1.7); scene.add(l); slots.push(l); }
+    const topOf = o => { while (o.parent && o.parent !== scene) o = o.parent; return o; };
+    let activeSt = null; const wp = new THREE.Vector3();
+    const updateLights = (dt, camPos) => {
+      let best = null, bd = 1e9, curD = 1e9;
+      specs.forEach(sp => { const st = topOf(sp); if (st.parent !== scene) return; const d = camPos.distanceTo(st.position); if (st === activeSt) curD = d; if (d < bd) { bd = d; best = st; } });
+      if (!activeSt || bd < curD * .8) activeSt = best;
+      const mine = specs.filter(sp => topOf(sp) === activeSt), k = 1 - Math.pow(.0005, dt);
+      slots.forEach((l, i) => { const sp = mine[i];
+        if (!sp) { l.intensity += (0 - l.intensity) * k; return; }
+        sp.getWorldPosition(wp); l.position.lerp(wp, k); l.color.lerp(sp.color, k); l.distance = sp.distance; l.decay = sp.decay; l.intensity += (sp.intensity - l.intensity) * k; });
+    };
     /* ---------- lights ---------- */
     scene.add(new THREE.HemisphereLight(0x6a7aa8, 0x120a0a, .55));
     const key = new THREE.DirectionalLight(0xffffff, .8); key.position.set(6, 12, 10); scene.add(key);
@@ -134,12 +156,14 @@
        STATION A — CAMERA  (origin)
        ========================================================= */
     const A = new THREE.Group(); scene.add(A);
-    const flashLight = new THREE.PointLight(0xffffff, 0, 40, 1.6); flashLight.position.set(0, 3, 6); A.add(flashLight);
+    const flashLight = pl(0xffffff, 0, 40, 1.6, 0, 3, 6); A.add(flashLight);
     A.add(pl(0xE45B3B, 90, 34, 1.7, -6, 3, 4));
     A.add(pl(0x4a7bff, 60, 34, 1.7, 6, 2, -3));
     const cam = new THREE.Group(); cam.add(MODELS.camera.group); MODELS.camera.group.scale.setScalar(27); MODELS.camera.group.position.y = -.2; A.add(cam);
     const flashGlow = new THREE.Sprite(new THREE.SpriteMaterial({ map: canvasTex(128, 128, (g, w, h) => { const r = g.createRadialGradient(64, 64, 0, 64, 64, 64); r.addColorStop(0, '#fff'); r.addColorStop(.3, 'rgba(255,240,220,.7)'); r.addColorStop(1, 'rgba(255,255,255,0)'); g.fillStyle = r; g.fillRect(0, 0, 128, 128); }), transparent: true, opacity: 0, depthWrite: false, blending: THREE.AdditiveBlending }));
     flashGlow.position.set(0, 2.6, .6); flashGlow.scale.set(4, 4, 1); cam.add(flashGlow);
+    const orbitR = (o, pad) => { o.updateWorldMatrix(true, true); const sz = new THREE.Box3().setFromObject(o).getSize(new THREE.Vector3()); return Math.max(sz.x, sz.z) / 2 + pad; };
+    const camR = Math.min(9, orbitR(cam, 0));
     // polaroids
     const polas = new THREE.Group(); A.add(polas);
     const palettes = [['#E45B3B', '#2a1a40'], ['#3b8be4', '#0a1030'], ['#e4c13b', '#301a0a'], ['#3be4a0', '#0a2a20'], ['#d03be4', '#1a0a30'], ['#e43b6a', '#10202a']];
@@ -152,12 +176,13 @@
         g.fillStyle = 'rgba(0,0,0,.35)'; g.beginPath(); g.moveTo(16, w - 16); g.lineTo(w * .4, w * .5); g.lineTo(w * .7, w - 16); g.fill();
       });
       const m = mesh(new THREE.PlaneGeometry(1.5, 1.8), new THREE.MeshBasicMaterial({ map: tex, side: THREE.DoubleSide }));
-      m.userData = { a: i / 9 * Math.PI * 2, r: 5.6 + (i % 3) * .7, y: -1.2 + (i % 4) * 1.1, s: .25 + (i % 3) * .08 };
+      m.userData = { a: i / 9 * Math.PI * 2, r: camR + 1.4 + (i % 3) * .9, y: -1.2 + (i % 4) * 1.1, s: .2 + (i % 3) * .06 };
       polas.add(m);
     }
     let lastFlash = 0, flashAmt = 0;
     const flashEl = $('.mg-flash');
     animators.push((t, dt, p) => {
+      if (p > .22) return;
       cam.rotation.y = Math.sin(t * .5) * .3 + p * 1.2; cam.position.y = Math.sin(t * .9) * .15;
       polas.children.forEach(m => { const u = m.userData; const a = u.a + t * u.s; m.position.set(Math.cos(a) * u.r, u.y + Math.sin(t + u.a) * .25, Math.sin(a) * u.r); m.lookAt(0, m.position.y, 0); });
       const near = p < .11;
@@ -177,7 +202,7 @@
     const lap = new THREE.Group(); lap.add(MODELS.laptop.group); MODELS.laptop.group.scale.setScalar(21); MODELS.laptop.group.position.y = -2.3; B.add(lap);
     const codeLines = ['func main() {', '  ctx := context.Background()', '  db := openeverest.Connect(ctx)', '  defer db.Close()', '  for _, pr := range merged {', '    ship(pr) // 3 merged ✓', '  }', '}', '', 'def community(self):', '    return build_in_public()', '', '$ kubectl apply -f dream.yaml', 'deployment.apps/hamid created', '> leetcode.solve(350)', 'while True: learn(); build()', 'git commit -m "after the commit"', 'git push origin main  # magic'];
     const cc = document.createElement('canvas'); cc.width = 720; cc.height = 460; const cg = cc.getContext('2d');
-    const codeTex = new THREE.CanvasTexture(cc); codeTex.colorSpace = THREE.SRGBColorSpace; codeTex.anisotropy = 4;
+    const codeTex = new THREE.CanvasTexture(cc); codeTex.colorSpace = THREE.SRGBColorSpace; codeTex.generateMipmaps = false; codeTex.minFilter = THREE.LinearFilter; codeTex.anisotropy = 1;
     const scrMesh = MODELS.laptop.parts.screen;
     scrMesh.material = new THREE.MeshBasicMaterial({ map: codeTex, side: THREE.DoubleSide });
     let frame = 0;
@@ -197,14 +222,15 @@
       codeTex.needsUpdate = true;
     };
     drawCode(0);
+    const lapR = Math.min(10, orbitR(lap, 0));
     const tokens = new THREE.Group(); B.add(tokens);
     ['{ }', '</>', ';', '=>', '[]', 'git', '&&', '0x', 'go', '()', '#!', '//'].forEach((s, i) => {
-      const sp = textSprite(s, i % 3 ? '#3be4a0' : '#E45B3B', 1.6);
-      sp.userData = { a: i / 12 * Math.PI * 2, r: 6.4 + (i % 3) * 1.2, y: -1 + (i % 5) * 1.1, s: .2 + (i % 4) * .05 };
+      const sp = textSprite(s, i % 3 ? '#3be4a0' : '#E45B3B', 1.05); sp.material.opacity = .75;
+      sp.userData = { a: i / 12 * Math.PI * 2, r: lapR + 1.2 + (i % 3) * 1.1, y: -1.5 + (i % 5) * 1.2, s: .12 + (i % 4) * .03 };
       tokens.add(sp);
     });
     animators.push((t, dt, p) => {
-      if (Math.abs(p - .2143) < .1 && (frame++ & 1) === 0) drawCode(t);
+      if (Math.abs(p - .2143) < .1 && (frame++ % 3) === 0) drawCode(t);
       lap.position.y = Math.sin(t * .8) * .2; lap.rotation.y = Math.sin(t * .4) * .12;
       tokens.children.forEach(s => { const u = s.userData, a = u.a + t * u.s; s.position.set(Math.cos(a) * u.r, u.y + Math.sin(t * 1.2 + u.a) * .4, Math.sin(a) * u.r - 1); });
     });
@@ -221,7 +247,8 @@
     const rings = [];
     for (let i = 0; i < 3; i++) { const r = mesh(new THREE.TorusGeometry(4.6 + i * 1.3, .018, 6, 96), new THREE.MeshBasicMaterial({ color: i % 2 ? 0x3b8be4 : 0xE45B3B, transparent: true, opacity: .5 })); r.rotation.set(1.2 + i * .4, i * .6, 0); C.add(r); rings.push(r); }
     C.add(mesh(new THREE.CylinderGeometry(7.5, 7.5, .15, 64), std(0x0f3a22, { roughness: .9, metalness: 0, flatShading: false }), 0, -4.6, 0));
-    animators.push((t) => {
+    animators.push((t, dt, p) => {
+      if (Math.abs(p - .3571) > .13) return;
       const bounce = Math.abs(Math.sin(t * 1.7));
       ball.position.set(0, -2.4 + bounce * 3.8, 0); ball.rotation.set(t * .9, t * .7, 0);
       const a = t * .9; cricket.position.set(Math.cos(a) * 5.6, 1.5 + Math.sin(t * 1.8) * 1.2, Math.sin(a) * 5.6); cricket.rotation.set(t * 2, t * 1.4, 0);
@@ -308,7 +335,7 @@
        STATION G — PUBG props, shown around the pool table (same chapter)
        ========================================================= */
     const G = new THREE.Group(); G.position.set(13, -1, -58); scene.add(G);
-    G.add(pl(0x30d0ff, 24, 30, 1.7, -7, 3, 3));
+    P.add(pl(0x30d0ff, 24, 30, 1.7, -7, 3, 3));
     const gm = MODELS.gaming;
     const pickG = (re) => { const g = new THREE.Group(); Object.values(gm.parts).filter(m => re.test(m.name)).forEach(m => g.add(m)); return g; };
     const mount = (inner, scale, cx) => { const h = new THREE.Group(); inner.position.set(-cx * scale, 0, 0); inner.scale.setScalar(scale); h.add(inner); return h; };
@@ -379,8 +406,8 @@
        ========================================================= */
     const D = new THREE.Group(); D.position.set(0, 0, -140); scene.add(D);
     D.add(pl(0xE4C13B, 120, 50, 1.6, 0, 6, 8));
-    const rim = new THREE.PointLight(0x4a6cff, 160, 50, 1.6); rim.position.set(-6, 3, -5); D.add(rim);
-    const lightning = new THREE.PointLight(0xbfd4ff, 0, 160, 1.2); lightning.position.set(0, 25, -40); D.add(lightning);
+    const rim = pl(0x4a6cff, 160, 50, 1.6, -6, 3, -5); D.add(rim);
+    const lightning = pl(0xbfd4ff, 0, 160, 1.2, 0, 25, -40); D.add(lightning);
     // same silhouette as the Blender emblem (tools/build_models.py BAT_R): pointed ears, scalloped wings
     const BAT_R = [[0, .242], [.053, .311], [.071, .180], [.12, .19], [.18, .20], [.237, .196], [.29, .26], [.334, .339], [1.0, .339], [.894, .288], [.802, .207], [.728, .104], [.691, 0], [.684, -.076], [.58, -.085], [.45, -.125], [.34, -.165], [.23, -.215], [.15, -.265], [.07, -.33], [0, -.369]];
     const BAT_PTS = BAT_R.concat(BAT_R.slice(1, -1).reverse().map(([x, y]) => [-x, y]));
@@ -439,6 +466,7 @@
     const heroPath = τ => ({ x: Math.sin(τ) * 5.5, y: 3.4 + Math.sin(τ * 2) * 1.1, z: 1 + Math.sin(2 * τ + .6) * 2.6 });
     const headOf = τ => { const e = .02, a = heroPath(τ - e), b = heroPath(τ + e); return Math.atan2(b.x - a.x, b.z - a.z); };
     animators.push((t, dt, p) => {
+      if (p < .74) return;
       flapU.uTime.value = t;
       const hv = hero.userData.v; hero.userData.rest.position.y = -Math.sin(t * hv.f + hv.ph) * .018;
       const τ = t * .42, hp = heroPath(τ); hero.position.set(hp.x, hp.y, hp.z);
@@ -498,7 +526,7 @@
     addEventListener('resize', resize); resize();
     scroller.addEventListener('scroll', () => { const m = scroller.scrollHeight - scroller.clientHeight; target = m > 0 ? scroller.scrollTop / m : 0; hint.style.opacity = target > .02 ? 0 : 1; }, { passive: true });
     addEventListener('pointermove', e => { mx = e.clientX / innerWidth - .5; my = e.clientY / innerHeight - .5; }, { passive: true });
-    const tmpP = new THREE.Vector3(), tmpL = new THREE.Vector3();
+    const tmpP = new THREE.Vector3(), tmpL = new THREE.Vector3(), perf = { n: 0, t: 0 }, stations = [A, B, C, P, G, N, E, D];
     const tick = () => {
       raf = requestAnimationFrame(tick);
       const dt = Math.min(clock.getDelta(), .05), t = clock.elapsedTime;
@@ -511,7 +539,14 @@
       camera.lookAt(tmpL);
       camera.rotateZ(Math.sin(u * 28) * .02 + smx * -.03);
       animators.forEach(f => f(t, dt, u));
+      updateLights(dt, camera.position);
+      stations.forEach(g => { g.visible = camera.position.distanceTo(g.position) < (g === D ? 120 : 80); });
       renderer.render(scene, camera);
+      // adaptive resolution: if frames get slow (weak GPU / big screen), render fewer pixels; recover when there is headroom
+      perf.n++; perf.t += dt;
+      if (perf.n >= 40) { const ms = perf.t / perf.n * 1000; perf.n = 0; perf.t = 0;
+        if (ms > 24 && curPR > .7) { curPR = Math.max(.7, curPR * .82); renderer.setPixelRatio(curPR); resize(); }
+        else if (ms < 15 && curPR < maxPR) { curPR = Math.min(maxPR, curPR * 1.1); renderer.setPixelRatio(curPR); resize(); } }
       bar.style.transform = `scaleX(${u})`;
       let ci = -1; CHAPTERS.forEach((c, i) => { if (Math.abs(u - c.t) < .045) ci = i; });
       if (ci !== curChap) {
