@@ -111,6 +111,7 @@
     };
     new MutationObserver(sync).observe(cap, { attributes: true, childList: true, subtree: true, characterData: true });
     new MutationObserver(() => { if (!magic.classList.contains('open')) close(); }).observe(magic, { attributes: true, attributeFilter: ['class'] });
+    setInterval(sync, 150); // belt and braces: never leave a panel showing on the wrong chapter
     sync();
   };
   const t = setInterval(() => { const m = $('.magic'); if (m && $('.mg-cap', m)) { clearInterval(t); wire(m); } }, 250);
